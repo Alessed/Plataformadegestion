@@ -1,0 +1,146 @@
+@import url('sidebar.css');
+
+section h2 {
+    color: var(--text-color);
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+    margin-left: 20px;
+}
+
+.container p {
+    text-align: center;
+}
+
+.welcome-card {
+    background-color: white;
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(11, 60, 124, 0.08);
+    transition: var(--tran-05);
+    padding: 0.5rem;
+    overflow: hidden;
+    position: relative;
+}
+
+.welcome-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary-color) 0%, #4facfe 100%);
+}
+
+.welcome-card .card-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    height: 100%;
+}
+
+.welcome-card .card-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.welcome-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 30px rgba(11, 60, 124, 0.12);
+}
+
+/* Tarjetas de aplicaciones */
+.app-card {
+    background-color: var(--sidebar-color);
+    border-radius: 12px;
+    border: 4px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+    height: 100%;
+    transition: var(--tran-03);
+    text-align: center;
+    padding: 1.2rem 0.8rem;
+}
+
+.app-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+    border-color: var(--container-color-light);
+}
+
+.app-icon {
+    font-size: 3rem;
+    color: var(--container-color);
+    margin-bottom: 1rem;
+    transition: var(--tran-03);
+}
+
+.app-card:hover .app-icon {
+    transform: scale(1.1);
+}
+
+.app-card .card-title {
+    color: var(--text-color);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.app-card .card-text {
+    color: var(--text-color);
+    opacity: 0.8;
+    font-size: 0.9rem;
+}
+
+/* Enlaces de aplicaciones */
+.app-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    height: 100%;
+}
+
+.app-link:hover {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* Responsive ajustes */
+@media (max-width: 991px) {
+    .container {
+        padding-top: 1rem;
+    }
+    
+    .app-card {
+        margin-bottom: 1rem;
+    }
+}
+
+@media (max-width: 576px) {
+    section h2 {
+        text-align: center;
+        padding-left: 0;
+    }
+
+    .welcome-card .card-body {
+        padding: 1.25rem;
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .welcome-card .card-body::before {
+        margin-right: 0;
+        margin-bottom: 1rem;
+    }
+    
+    .app-card {
+        padding: 1rem 0.5rem;
+    }
+    
+    .app-icon {
+        font-size: 2.5rem;
+    }
+}

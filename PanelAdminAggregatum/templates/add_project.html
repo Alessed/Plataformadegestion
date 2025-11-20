@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="project-section">
+  <link rel="stylesheet" href="{% static 'css/add_project.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <div class="project-container">
+    <div class="project-header">
+      <div class="header-top">
+        <h2>Add Project</h2>
+        <button class="back-btn" onclick="window.location.href='{% url 'projects_home' %}'"><i class='bx bx-arrow-back'></i> Back</button>
+      </div> <!-- header-top -->
+    </div> <!-- project-header -->
+    
+    <div class="add-project-form-container">
+      <form method="post" class="add-project-form" id="addProjectForm">
+        {% csrf_token %}
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" required maxlength="64" placeholder="Enter project name (64 characters max.)">
+          </div>
+          
+          <div class="form-group">
+            <label for="customer">Customer</label>
+            <input type="text" id="customer" name="customer" required maxlength="64" placeholder="Enter customer name (64 characters max.)">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" rows="3" placeholder="Enter project description"></textarea>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group date-group">
+            <label for="start_date">Start Date</label>
+            <div class="input-with-icon">
+              <i class='bx bx-calendar'></i>
+              <input type="date" id="start_date" name="start_date" required>
+            </div>
+          </div>
+          
+          <div class="form-group date-group">
+            <label for="end_date">End Date (optional)</label>
+            <div class="input-with-icon">
+              <i class='bx bx-calendar'></i>
+              <input type="date" id="end_date" name="end_date">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="team">Team</label>
+            <div class="select-wrapper">
+              <select id="team" name="team" required>
+                <option value="" disabled selected>Select team</option>
+                {% for team in teams %}
+                  <option value="{{ team.id }}">{{ team.name }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="status">Status</label>
+            <div class="select-wrapper">
+              <select id="status" name="status" required>
+                <option value="" disabled selected>Select status</option>
+                {% for status in statuses %}
+                  <option value="{{ status.id }}">{{ status.status|capfirst }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="active">Active</label>
+            <div class="checkbox-wrapper">
+              <input type="checkbox" id="active" name="active" checked>
+              <label for="active" class="checkbox-label">Project is active</label>
+            </div>
+          </div>
+          
+          <div class="form-group assigned-group">
+            <label>External Users</label>
+            <div class="assigned-users-container">
+              <div class="select-wrapper">
+                <select id="external_user" name="external_user">
+                  <option value="" disabled selected>Select external user</option>
+                  {% for user in external_users %}
+                    <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class='bx bx-chevron-down'></i>
+              </div>
+              <button type="button" class="add-user-btn" id="addExternalUserBtn"><i class='bx bx-plus'></i></button>
+            </div>
+            <div class="assigned-users-list" id="externalUsersList">
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'projects_home' %}'">Cancel</button>
+          <button type="submit" class="submit-btn">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div> <!-- project-container -->
+</section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/add_project.js' %}"></script>
+{% endblock main %}

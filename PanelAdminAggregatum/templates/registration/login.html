@@ -1,0 +1,71 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aggregatum - Login</title>
+    <!-- Stylesheets -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script> <!-- jQuery -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <!-- SweetAlert2 -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'> <!-- Boxicons -->
+    <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}"> <!-- Bootstrap -->
+    <link rel="stylesheet" href="{% static 'css/login.css' %}"> <!-- Local CSS -->
+
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <img src="{% static 'img/logo.png' %}" alt="Logo">
+            <div class="name">Aggregatum</div>
+            <div class="profession">Project Manager</div>
+        </div>
+        
+        <form class="login-form" method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            
+            {% if error_message %}
+            <div class="alert alert-danger" role="alert">
+                {{ error_message }}
+            </div>
+            {% endif %}
+            
+            <div class="form-group">
+                <div class="form-icon">
+                    <i class='bx bx-user icon'></i>
+                    <input type="text" class="form-control" id="username" name="username" placeholder="Username" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-icon">
+                    <i class='bx bx-lock-alt icon'></i>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Password" required>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-login">Login</button>
+        </form>
+        
+        <div class="login-footer">
+            <p>Forgot your password? <a href="#">Recover</a></p>
+        </div>
+
+        {% if form.errors %}
+        <div class="alert alert-danger">
+            The username or password is incorrect. Try again.
+        </div>
+        {% endif %}
+
+    </div>
+
+    <footer class="footer">
+        <div class="container text-center">
+            <p>&copy; 2025 Aggregatum</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

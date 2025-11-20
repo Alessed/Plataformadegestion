@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="project-section">
+  <link rel="stylesheet" href="{% static 'css/edit_project.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <div class="project-container">
+    <div class="project-header">
+      <div class="header-top">
+        <h2>Edit Project</h2>
+        <button class="back-btn" onclick="window.location.href='{% url 'project_details' id %}'"><i class='bx bx-arrow-back'></i> Back</button>
+      </div> <!-- header-top -->
+    </div> <!-- project-header -->
+    
+    <div class="edit-project-form-container">
+      <form method="post" class="edit-project-form" id="editProjectForm">
+        {% csrf_token %}
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Project Name</label>
+            <input type="text" id="name" name="name" required maxlength="64" placeholder="Enter project name (64 characters max.)" value="{{ name }}">
+          </div>
+          
+          <div class="form-group">
+            <label for="customer">Customer</label>
+            <input type="text" id="customer" name="customer" required maxlength="64" placeholder="Enter customer name" value="{{ customer }}">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="3" placeholder="Enter project description">{{ description }}</textarea>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group date-group">
+            <label for="start_date">Start Date</label>
+            <div class="input-with-icon">
+              <i class='bx bx-calendar'></i>
+              <input type="date" id="start_date" name="start_date" required value="{{ start_date|date:'Y-m-d' }}">
+            </div>
+          </div>
+          
+          <div class="form-group date-group">
+            <label for="end_date">End Date</label>
+            <div class="input-with-icon">
+              <i class='bx bx-calendar-minus'></i>
+              <input type="date" id="end_date" name="end_date" value="{% if end_date %}{{ end_date|date:'Y-m-d' }}{% endif %}">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="status">Status</label>
+            <div class="select-wrapper">
+              <select id="status" name="status" required>
+                <option value="{{status}}" disabled>Select status</option>
+                {% for status2 in statuses %}
+                  <option value="{{ status2.id }}" {% if status2.id == status.id %}selected{% endif %}>{{ status2.status|capfirst }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="team">Team</label>
+            <div class="select-wrapper">
+              <select id="team" name="team" required>
+                <option value="{{team}}" disabled>Select team</option>
+                {% for team2 in teams %}
+                  <option value="{{ team2.id }}" {% if team2.id == team.id %}selected{% endif %}>{{ team2.name }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+          
+          <div class="form-group assigned-group">
+            <label>External Users</label>
+            <div class="assigned-users-container">
+              <div class="select-wrapper">
+                <select id="external_users" name="external_users">
+                  <option value="" disabled selected>Select user</option>
+                  {% for user in users %}
+                    <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class='bx bx-chevron-down'></i>
+              </div>
+              <button type="button" class="add-user-btn" id="addUserBtn"><i class='bx bx-plus'></i></button>
+            </div>
+            <div class="assigned-users-list" id="assignedUsersList">
+              {% if external_users.all %}
+                {% for user in external_users.all %}
+                  <div class="assigned-user-item" data-user-id="{{ user.id }}"> 
+                    <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+                    <input type="hidden" name="external_users" value="{{ user.id }}">
+                    <button type="button" class="remove-user-btn"><i class='bx bx-x'></i></button>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="active">Project Status</label>
+            <div class="select-wrapper">
+              <select id="active" name="active" required>
+                <option value="True" {% if active %}selected{% endif %}>Active</option>
+                <option value="False" {% if not active %}selected{% endif %}>Inactive</option>
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'projects_home' %}'">Cancel</button>
+          <button type="submit" class="submit-btn">Update Project</button>
+        </div>
+      </form>
+    </div>
+  </div> <!-- project-container -->
+</section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/edit_project.js' %}"></script>
+{% endblock main %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="project-section">
+  <link rel="stylesheet" href="{% static 'css/project_details.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <div class="project-container">
+    <div class="project-header">
+      <div class="header-top">
+        <h2>Project Details</h2>
+        <button class="back-btn" onclick="window.location.href='{% url 'projects_home' %}'"><i class='bx bx-arrow-back'></i> Back</button>
+      </div> <!-- header-top -->
+    </div> <!-- project-header -->
+    
+    <div class="project-details-container">
+      <div class="project-details-card {% if not active %}inactive{% endif %}">
+        <!-- Project Banner Section -->
+        <div class="project-banner">
+          <div class="project-banner-content">
+            <h3 class="project-title">{{ name }}</h3>
+            <div class="project-meta">
+              <div class="customer-badge">
+                <i class='bx bx-building'></i>
+                <span>{{ customer }}</span>
+              </div>
+              <div class="project-status {{ status|lower }}">{{ status }}</div>
+              <div class="active-indicator {% if active %}active{% else %}inactive{% endif %}">
+                <span>{% if active %}Active{% else %}Inactive{% endif %}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="task-details-card">
+          <div class="task-info-grid">
+            <div class="task-info-column">
+              <div class="info-section">
+                <h4>Description</h4>
+                <p class="task-description">{{ description }}</p>
+              </div>
+              
+              <div class="info-section">
+                <h4>Team</h4>
+                <div class="project-badge">
+                  <i class='bx bx-group'></i>
+                  <span>{{ team }}</span>
+                </div>
+              </div>
+              
+              <div class="info-section">
+                <h4>Active Status</h4>
+                <div class="project-badge {% if active %}active{% else %}inactive{% endif %}">
+                  <i class='bx {% if active %}bx-check-circle{% else %}bx-x-circle{% endif %}'></i>
+                  <span>{% if active %}Active{% else %}Inactive{% endif %}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="task-info-column">
+              <div class="info-section">
+                <h4>Timeline</h4>
+                <div class="timeline-info">
+                  <div class="date-item">
+                    <i class='bx bx-calendar'></i>
+                    <div class="date-details">
+                      <span class="date-label">Start Date</span>
+                      <span class="date-value">{{ start_date }}</span>
+                    </div>
+                  </div>
+                  
+                  <div class="date-item">
+                    <i class='bx bx-calendar-check'></i>
+                    <div class="date-details">
+                      <span class="date-label">End Date</span>
+                      <span class="date-value">{% if end_date %}{{ end_date }}{% else %}Not defined{% endif %}</span>
+                    </div>
+                  </div>
+                  
+                  <div class="date-item">
+                    <i class='bx bx-time'></i>
+                    <div class="date-details">
+                      <span class="date-label">Created</span>
+                      <span class="date-value">{{ created_at }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="info-section">
+                <h4>External Users</h4>
+                <div class="assigned-users">
+                  {% if external_users.all %}
+                    {% for user in external_users.all %}
+                      <div class="user-badge">
+                        <div class="user-avatar">{{ user.first_name|capfirst|first }}</div>
+                        <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+                      </div>
+                    {% endfor %}
+                  {% else %}
+                    <p class="no-assigned">No external users assigned</p>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+      {% for group in groups %}
+        {% if group.name == 'Panel Administrator' %}
+        <div class="project-actions">
+          {% csrf_token %}
+          <button class="action-btn edit-btn" onclick="window.location.href='{% url 'edit_project' id %}'">
+            <i class='bx bx-edit'></i>
+            <span>Edit Project</span>
+          </button>
+          <button class="action-btn toggle-status-btn" data-project-id="{{id}}">
+            <i class='bx {% if active %}bx-x-circle{% else %}bx-check-circle{% endif %}'></i>
+            <span>{% if active %}Mark as Inactive{% else %}Mark as Active{% endif %}</span>
+          </button>
+          <button class="action-btn delete-btn" data-project-id="{{id}}">
+            <i class='bx bx-trash'></i>
+            <span>Delete Project</span>
+          </button>
+        </div>
+        {% endif %}
+      {% endfor %}
+      </div>
+    </div>
+    
+  </div> <!-- project-container -->
+</section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/project_details.js' %}"></script>
+{% endblock main %}

@@ -1,0 +1,114 @@
+{% load static %}
+<!-- Stylesheets -->
+<link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}"> <!-- Bootstrap -->
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'> <!-- Boxicons -->
+<link rel="stylesheet" href="{% static 'css/sidebar.css' %}"> <!-- Local CSS -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<body>
+<!-- Sidebar -->
+<nav class="sidebar close">
+    <header>
+        <div class="image-text">
+            <span class="image">
+                <img id="sidebarImage" src="{% static 'img/logo-small.png' %}" 
+                        logo-original="{% static 'img/logo.png' %}" 
+                        logo-contracted="{% static 'img/logo-small.png' %}">
+            </span>
+            {%comment%}<div class="text header-text">
+                <span class="name">Aggregatum</span>
+                <span class="profession">Soluciones IT</span>
+            </div>{%endcomment%}
+        </div>
+        <i class='bx bx-chevrons-right toggle'></i>
+    </header> <!-- Header -->
+
+    <div class="menu-bar">
+        <div class="menu">
+            <li class="search-box">
+                    <i class='bx bx-search-alt icon'></i>
+                    <input type="text" id="searchInput" placeholder="Search...">
+            </li>
+            <ul class="menu-links">
+                <li class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                    <a href="{% url 'home' %}">
+                        <i class='bx bx-home-alt-2 icon'></i>
+                        <span class="text nav-text">Home</span>
+                    </a>
+                </li>
+                {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+                <li class="nav-link {% if request.resolver_match.url_name == 'tasks_home' %}active{% endif %}">
+                    <a href="{% url 'tasks_home' %}">
+                        <i class='bx bx-task icon'></i>
+                        <span class="text nav-text">Tasks</span>
+                    </a>
+                </li>
+                {% endif %}
+                <li class="nav-link {% if request.resolver_match.url_name == 'projects_home' %}active{% endif %}">
+                    <a href= "{% url 'projects_home' %}">
+                        <i class='bx bx-folder-plus icon'></i>
+                        <span class="text nav-text">Projects</span>
+                    </a>
+                </li>
+                <li class="nav-link {% if request.resolver_match.url_name == 'tickets_home' %}active{% endif %}">
+                    <a href= {% url 'tickets_home' %}>
+                        <i class='bx bx-spreadsheet icon'></i>
+                        <span class="text nav-text">Tickets</span>
+                    </a>
+                </li>
+                <li class="nav-link {% if request.resolver_match.url_name == 'notifications_home' %}active{% endif %}">
+                    <a href="{% url 'notifications_home' %}">
+                        <i class='bx bx-bell icon'></i>
+                        <span class="text nav-text">Notifications</span>
+                    </a>
+                </li>
+            </ul>
+        </div> <!-- Menu Bar -->
+
+        <div class="bottom-content">
+            <li class="nav-link">
+                <a href="#" onclick="document.getElementById('logout-form').submit(); return false;" class="nav-link-a">
+                    <i class='bx bx-log-out icon'></i>
+                    <span class="text nav-text">Logout</span>
+                </a>
+                <form id="logout-form" action="{% url 'logout' %}" method="post" style="display: none;">
+                    {% csrf_token %}
+                </form>
+            </li>
+            <li class="nav-link user-dropdown">
+                <a href="#" class="nav-link-a">
+                    <i class='bx bx-user-circle icon'></i>
+                    <span class="text nav-text">{{user.username}}</span>
+                </a>
+                {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+                <ul class="sublista">
+                    <li class="profile"><a href={% url 'profile_home' %}><i class="bx bxs-face"></i> Profile</a></li>
+                    <li class="teams"><a href= {% url 'teams_home' %}><i class="bx bx-group"></i>Teams</a></li>
+                </ul>
+                {% endif %}
+            </li>
+
+            {%comment%}
+            <li class="mode">
+                <div class="moon-sun">
+                    <i class='bx bx-moon icon moon'></i>
+                    <i class='bx bx-sun icon sun'></i>
+                </div>
+                <span class="mode-text text">Dark Mode</span>
+
+                <div class="toggle-switch">
+                    <span class="switch"></span>
+                </div>
+            </li>
+            {%endcomment%}
+
+        </div> <!-- Bottom -->
+    </div>
+</nav>
+<!-- End of Sidebar -->
+</body>
+
+<!-- Bootstrap JS -->
+<script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<!--FootScripts-->
+<script src="{% static 'js/sidebar.js' %}"></script>

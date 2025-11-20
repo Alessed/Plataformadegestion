@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section>
+  <link rel="stylesheet" href="{% static 'css/home.css' %}">
+  <h2>Project Manager</h2>
+  <div class="container mt-4">
+    
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card welcome-card">
+          <div class="card-body">
+            <h5 class="card-title" id="saludo">Welcome back,  {{ user.first_name }} {{ user.last_name }}.</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="row">
+      <!-- Aplicación 1: Tareas -->
+      {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+      <div class="col-md-6 col-lg-4 mb-4">
+        <a href={% url 'tasks_home' %} class="app-link">
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="app-icon">
+                <i class='bx bx-task'></i>
+              </div>
+              <h5 class="card-title">Tasks</h5>
+              <p class="card-text">Manage all your assigned tasks</p>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endif %}
+      
+      <!-- Aplicación 2: Proyectos -->
+      <div class="col-md-6 col-lg-4 mb-4">
+        <a href={% url 'projects_home' %} class="app-link">
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="app-icon">
+                <i class='bx bx-folder-plus'></i>
+              </div>
+              <h5 class="card-title">Projects</h5>
+              <p class="card-text">Manage and organize all your projects</p>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <!-- Aplicación 3: Tickets -->
+      <div class="col-md-6 col-lg-4 mb-4">
+        <a href= {% url 'tickets_home' %} class="app-link">
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="app-icon">
+                <i class='bx bx-spreadsheet'></i>
+              </div>
+              <h5 class="card-title">Tickets</h5>
+              <p class="card-text">Visualize, update and track all your tickets</p>
+            </div>
+          </div>
+        </a>
+      </div>
+      
+      <!-- Aplicación 4: Notificaciones -->
+      <div class="col-md-6 col-lg-4 mb-4">
+        <a href={% url 'notifications_home' %} class="app-link">
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="app-icon">
+                <i class='bx bx-bell'></i>
+              </div>
+              <h5 class="card-title">Notifications</h5>
+              <p class="card-text">Check your global or team notifications</p>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Aplicación 5: Equipos -->
+      {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+      <div class="col-md-6 col-lg-4 mb-4">
+        <a href={% url 'teams_home' %} class="app-link">
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="app-icon">
+                <i class='bx bx-group'></i>
+              </div>
+              <h5 class="card-title">Teams</h5>
+              <p class="card-text">Meet your team</p>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Aplicación 6: Perfil -->
+      <div class="col-md-6 col-lg-4 mb-4">
+        <a href={% url 'profile_home' %} class="app-link">
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="app-icon">
+                <i class='bx bx-user-circle'></i>
+              </div>
+              <h5 class="card-title">Profile</h5>
+              <p class="card-text">Manage your personal information</p>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!--FootScripts-->
+<script>
+</script>
+{% endblock main %}

@@ -1,0 +1,52 @@
+@import url('sidebar.css');
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+    margin-left: 250px; 
+    padding: 20px;
+    transition: margin-left 0.5s ease;
+    flex-grow: 1;
+  }
+
+.footer {
+  width: 100%;
+  background-color: var(--primary-color-light);
+  text-align: center;
+  padding: 4px 0;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+  color: var(--text-color);
+  font-weight: 500;
+}
+  
+
+.sidebar.close ~ main {
+  margin-left: 88px;
+}
+  
+  @media screen and (max-width: 991px) {
+    .sidebar.close ~ main {
+        margin-left: 0px; 
+      }
+
+  }
+
+  @media screen and (max-width: 576px) {
+    .sidebar.close ~ main {
+        margin-left: 0px; 
+      }
+    
+  }
+
+
+  .content {
+    margin-left: 250px; 
+    padding: 20px;
+    transition: margin-left 0.3s ease;
+  }
+  

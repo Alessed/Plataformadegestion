@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="ticket-section">
+  <link rel="stylesheet" href="{% static 'css/add_ticket.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <div class="ticket-container">
+    <div class="ticket-header">
+      <div class="header-top">
+        <h2>Add Ticket</h2>
+        <button class="back-btn" onclick="window.location.href='{% url 'tickets_home' %}'"><i class='bx bx-arrow-back'></i> Back</button>
+      </div> <!-- header-top -->
+    </div> <!-- ticket-header -->
+    
+    <div class="add-ticket-form-container">
+      <form method="post" class="add-ticket-form" id="addTicketForm">
+        {% csrf_token %}
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="title">Title</label>
+            <input type="text" id="title" name="title" required maxlength="64" placeholder="Enter ticket title (64 characters max.)">
+          </div>
+          
+          <div class="form-group">
+            <label for="project">Project</label>
+            <div class="select-wrapper">
+              <select id="project" name="project" required onchange="getUsers(this.value)">
+                <option value="" disabled selected>Select project</option>
+                {% for project in projects %}
+                  <option value="{{ project.id }}">{{ project.name }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="3" required placeholder="Enter ticket description"></textarea>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="type_ticket">Type</label>
+            <div class="select-wrapper">
+              <select id="type_ticket" name="type_ticket" required>
+                <option value="" disabled selected>Select type</option>
+                <option value="feature">Feature</option>
+                <option value="bug">Bug/Issue</option>
+                <option value="support">Support Request</option>
+                <option value="access">Access Request</option>
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="priority">Priority</label>
+            <div class="select-wrapper">
+              <select id="priority" name="priority" required>
+                <option value="" disabled selected>Select priority</option>
+                {% for priority in priorities %}
+                  <option value="{{ priority.id }}">{{ priority.priority|capfirst }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="status">Status</label>
+            <div class="select-wrapper">
+              <select id="status" name="status" required>
+                <option value="" disabled selected>Select status</option>
+                {% for status in statuses %}
+                  <option value="{{ status.id }}">{{ status.status|capfirst }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group date-group">
+            <label for="end_datetime">End Date (optional)</label>
+            <div class="input-with-icon">
+              <i class='bx bx-calendar'></i>
+              <input type="datetime-local" id="end_datetime" name="end_datetime">
+            </div>
+          </div>
+          
+          <div class="form-group assigned-group">
+            <label>Assigned To (optional)</label>
+            <div class="assigned-users-container">
+              <div class="select-wrapper">
+                <select id="assigned_user" name="assigned_user">
+                  <option value="" disabled selected>Select user</option>
+                  {% for user in users %}
+                    <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class='bx bx-chevron-down'></i>
+              </div>
+              <button type="button" class="add-user-btn" id="addAssignedUserBtn"><i class='bx bx-plus'></i></button>
+            </div>
+            <div class="assigned-users-list" id="assignedUsersList">
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'tickets_home' %}'">Cancel</button>
+          <button type="submit" class="submit-btn">Create Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div> <!-- ticket-container -->
+</section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/add_ticket.js' %}"></script>
+{% endblock main %}

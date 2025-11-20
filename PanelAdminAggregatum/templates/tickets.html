@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="tickets-section">
+  <link rel="stylesheet" href="{% static 'css/tickets.css' %}">
+  
+  <div class="tickets-container">
+    <div class="tickets-header">
+      <div class="header-top">
+        <h2>Tickets</h2>
+        <button class="add-ticket-btn" onclick="window.location.href='{% url 'add_ticket' %}'"><i class='bx bx-plus'></i> New Ticket</button>
+      </div>
+      
+      <div class="search-filters">
+        <div class="filter-options">
+          <button class="filters-btn"><i class='bx bx-filter-alt'></i> Filters</button>
+        </div>
+        
+        <div class="search-container">
+          <i class='bx bx-search'></i>
+          <input type="text" placeholder="Search tickets..." class="search-input">
+        </div>
+      </div>
+    </div>
+
+    {% if group_name != 'Other Companies'%}
+    <!-- Dashboard de resumen de tickets -->
+    <div class="tickets-summary">
+      <div class="summary-item">
+        <div class="summary-icon support"><i class='bx bx-support'></i></div>
+        <div class="summary-count">{{ tickets_count.all_tickets|default:"0" }}</div>
+        <div class="summary-label">All Tickets</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon open"><i class='bx bx-envelope-open'></i></div>
+        <div class="summary-count">{{ tickets_count.open_tickets|default:"0" }}</div>
+        <div class="summary-label">Open</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon assigned"><i class='bx bx-user-check'></i></div>
+        <div class="summary-count">{{ tickets_count.assigned_tickets|default:"0" }}</div>
+        <div class="summary-label">Assigned</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon waiting"><i class='bx bx-time-five'></i></div>
+        <div class="summary-count">{{ tickets_count.waiting_tickets|default:"0" }}</div>
+        <div class="summary-label">Waiting for Customer</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon resolved"><i class='bx bx-check-double'></i></div>
+        <div class="summary-count">{{ tickets_count.resolved_tickets|default:"0" }}</div>
+        <div class="summary-label">Resolved</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon closed"><i class='bx bx-lock-alt'></i></div>
+        <div class="summary-count">{{ tickets_count.closed_tickets|default:"0" }}</div>
+        <div class="summary-label">Closed</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Contenedor principal de tickets (estilo email) -->
+    <div class="tickets-email-layout">
+      <!-- Lista de tickets (lado izquierdo) -->
+      <div class="tickets-list">
+        <div class="tickets-list-header">
+          <h3>Recent Tickets</h3>
+        </div>
+
+        <div class="tickets-list-container">
+          {% for ticket in ticket_list %}
+          <div class="ticket-item {% if forloop.first %}active{% endif %}" data-ticket-id="{{ ticket.id }}">
+            <div class="ticket-priority {{ ticket.priority }}"></div>
+            <div class="ticket-brief">
+              <h4>{{ ticket.title|truncatechars:30 }}</h4>
+              <p class="ticket-excerpt">{{ ticket.description|truncatechars:60 }}</p>
+              <p class="ticket-excerpt">{{ ticket.project|truncatechars:45 }}</p>
+              <div class="ticket-meta">
+                <span class="ticket-type">{{ ticket.type|capfirst }}</span>
+                <span class="ticket-date">{{ ticket.created_at|date:"d/m/Y" }}</span>
+                <span class="ticket-status {{ ticket.status }}">{{ ticket.status }}</span>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="empty-tickets">
+            <i class='bx bx-envelope-open'></i>
+            <p>No tickets available</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Detalle del ticket (lado derecho) -->
+      <div class="ticket-detail">
+        {% if ticket_list %}
+        <!-- Si hay tickets, mostrar el primero por defecto -->
+        <div class="ticket-detail-header">
+          <h3>{{ ticket_list.0.title }}</h3>
+          {% if group_name != 'Other Companies' %}
+          <div class="ticket-actions">
+            <button class="ticket-action-btn"><i class='bx bx-edit'></i></button>
+            <button class="ticket-action-btn"><i class='bx bx-trash'></i></button>
+            <button class="ticket-action-btn"><i class='bx bx-check-circle'></i></button>
+          </div>
+          {% endif %}
+        </div>
+        
+        <div class="ticket-detail-info">
+          <div class="info-row">
+            <div class="info-label">Project:</div>
+            <div class="info-value">{{ ticket_list.0.project }}</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Type:</div>
+            <div class="info-value">{{ ticket_list.0.type|capfirst}}</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Status:</div>
+            <div class="info-value status-badge {{ ticket_list.0.status }}">{{ ticket_list.0.status|upper }}</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Priority:</div>
+            <div class="info-value priority-badge {{ ticket_list.0.priority }}">{{ ticket_list.0.priority|upper}}</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Created by:</div>
+            <div class="info-value">{{ ticket_list.0.created_by.full_name }}</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Last Updated:</div>
+            <div class="info-value">{{ ticket_list.0.created_at }}</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Created at:</div>
+            <div class="info-value">{{ ticket_list.0.created_at }}</div>
+          </div>
+          <div class="info-row">
+            <div class="info-label">Deadline:</div>
+            <div class="info-value">{% if ticket_list.0.end_datetime %}{{ ticket_list.0.end_datetime }}{% else %}Not defined{% endif %}</div>
+          </div>
+        </div>
+
+        <div class="ticket-detail-content">
+          <h4>Description</h4>
+          <div class="ticket-description">
+            {{ ticket_list.0.description }}
+          </div>
+        </div>
+
+        <div class="ticket-assigned-users">
+          <h4>Assigned to</h4>
+          <div class="assigned-users-list">
+            {% for user in ticket_list.0.assigned_to %}
+            <div class="assigned-user">
+              <div class="user-avatar">{{ user.username|first|upper }}</div>
+              <div class="user-name">{{ user.full_name }}</div>
+            </div>
+            {% empty %}
+            <p>No users assigned to this ticket.</p>
+            {% endfor %}
+          </div>
+        </div>
+        {% else %}
+        <!-- Si no hay tickets, mostrar mensaje -->
+        <div class="empty-ticket-detail">
+          <i class='bx bx-detail'></i>
+          <p>Select a ticket to see its details</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  window.djangoUrls = {
+    ticketDetailsBase: "{% url 'get_ticket_details' ticket_id=1 %}".replace('1/', ''), // URL base sin ID ni trailing slash
+  };
+</script>
+
+<script src="{% static 'js/tickets.js' %}"></script>
+{% endblock main %}

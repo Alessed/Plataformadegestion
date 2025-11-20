@@ -1,0 +1,33 @@
+# Ignorar entorno virtual
+include/
+Lib/
+Scripts/
+pyvenv.cfg
+
+# Permitir carpeta scripts dentro de app cycle_manager
+# NO ignorar carpeta scripts dentro de cycle_manager
+!agg_mes/cycle_manager/scripts/
+!agg_mes/cycle_manager/scripts/**
+
+
+# Archivos de entorno, IDEs
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+*.swp
+*.swo
+*.log
+*.db
+
+# Configuración de editores
+.vscode/
+.idea/
+
+# Archivos temporales
+.DS_Store
+Thumbs.db
+
+# Archivos de entorno Django
+*.sqlite3
+.env

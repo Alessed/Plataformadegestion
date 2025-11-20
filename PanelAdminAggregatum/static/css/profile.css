@@ -1,0 +1,16 @@
+@import url('sidebar.css');
+
+section h2 {
+    color: var(--text-color);
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+@media (max-width: 576px) {
+    section h2 {
+        text-align: center;
+        padding-left: 0;
+    }
+}
+    

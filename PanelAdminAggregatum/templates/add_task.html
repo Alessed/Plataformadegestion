@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="tasks-section">
+  <link rel="stylesheet" href="{% static 'css/add_task.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <div class="tasks-container">
+    <div class="tasks-header">
+      <div class="header-top">
+        <h2>Add Task</h2>
+        <button class="back-btn" onclick="window.location.href='{% url 'tasks_home' %}'"><i class='bx bx-arrow-back'></i> Back</button>
+      </div> <!-- header-top -->
+    </div> <!-- tasks-header -->
+    
+    <div class="add-task-form-container">
+      <form method="post" class="add-task-form" id="addTaskForm">
+        {% csrf_token %}
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="title">Title</label>
+            <input type="text" id="title" name="title" required maxlength="64" placeholder="Enter task title (64 characters max.)">
+          </div>
+          
+          <div class="form-group">
+            <label for="project">Project</label>
+            <div class="select-wrapper">
+              <select id="project" name="project" required onchange="getUsers(this.value)">
+                <option value="" disabled selected>Select project</option>
+                {% for project in projects %}
+                  <option value="{{ project.id }}">{{ project.name }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" rows="3" placeholder="Enter task description"></textarea>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group date-group">
+            <label for="start_date">Start Date</label>
+            <div class="input-with-icon">
+              <i class='bx bx-calendar'></i>
+              <input type="date" id="start_date" name="start_date" required>
+            </div>
+          </div>
+          
+          <div class="form-group date-group">
+            <label for="estimated_end_date">Est. End Date</label>
+            <div class="input-with-icon">
+              <i class='bx bx-calendar-minus'></i>
+              <input type="date" id="estimated_end_date" name="estimated_end_date" required>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="status">Status</label>
+            <div class="select-wrapper">
+              <select id="status" name="status" required>
+                <option value="" disabled selected>Select status</option>
+                {% for status in statuses %}
+                  <option value="{{ status.id }}">{{ status.status|capfirst }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="priority">Priority</label>
+            <div class="select-wrapper">
+              <select id="priority" name="priority" required>
+                <option value="" disabled selected>Select priority</option>
+                {% for priority in priorities %}
+                  <option value="{{ priority.id }}">{{ priority.priority|capfirst }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+          
+          <div class="form-group assigned-group">
+            <label>Assigned To</label>
+            <div class="assigned-users-container">
+              <div class="select-wrapper">
+                <select id="assigned_to" name="assigned_to">
+                  <option value="" disabled selected required>Select user</option>
+                  {% for user in users %}
+                    <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class='bx bx-chevron-down'></i>
+              </div>
+              <button type="button" class="add-user-btn" id="addUserBtn"><i class='bx bx-plus'></i></button>
+            </div>
+            <div class="assigned-users-list" id="assignedUsersList">
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'tasks_home' %}'">Cancel</button>
+          <button type="submit" class="submit-btn">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div> <!-- task-container -->
+</section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/add_task.js' %}"></script>
+{% endblock main %}

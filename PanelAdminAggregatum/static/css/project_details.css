@@ -1,0 +1,576 @@
+@import url('sidebar.css');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --timeline-layout: block;
+    --timeline-columns: none;
+    --timeline-item-width: 100%;
+}
+
+.project-section {
+  font-family: 'Inter', sans-serif;
+}
+
+.project-container {
+  margin: 0 0;
+  padding: 2rem;
+  max-width: 2100px;
+}
+  
+/* Header estilo */
+.project-header {
+    margin-bottom: 1.5rem;
+    position: relative;
+}
+  
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: -1.9rem;
+    margin-bottom: 1rem;
+    width: 100%;
+}
+  
+.header-top h2 {
+    color: var(--text-color);
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* Botón de regreso */
+.back-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--sidebar-color);
+    color: var(--text-color);
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--tran-03);
+    border: 1px solid var(--primary-color-light);
+}
+
+.back-btn:hover {
+    background-color: var(--primary-color-light);
+    transform: translateY(-2px);
+}
+
+/* Contenedor de detalles de proyecto */
+.project-details-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.project-details-card {
+    background-color: var(--sidebar-color);
+    border-radius: 12px;
+    padding: 0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    transition: var(--tran-03);
+}
+
+.task-details-card {
+    background-color: var(--sidebar-color);
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    transition: var(--tran-03);
+}
+
+.task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+
+.task-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #fff;
+}
+
+.task-status.pending {
+    background-color: #f39c12;
+}
+
+.task-status.in-progress {
+    background-color: #3498db;
+}
+
+.task-status.completed {
+    background-color: #2ecc71;
+}
+
+.task-status.cancelled {
+    background-color: #e74c3c;
+}
+
+.task-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+.task-info-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.task-description {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--text-color);
+    margin: 0.5rem 0 0;
+}
+
+.project-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    background-color: var(--primary-color-light);
+    color: var(--text-color);
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.project-badge i {
+    font-size: 1.1rem;
+    color: var(--primary-color);
+}
+
+.project-badge.active i {
+    color: #2ecc71;
+}
+
+.project-badge.inactive i {
+    color: #e74c3c;
+}
+
+.assigned-users {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.project-details-card.inactive {
+    border-top: 3px solid #e74c3c;
+}
+
+/* Banner del proyecto */
+.project-banner {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--container-color) 100%);
+    padding: 2rem;
+    color: white;
+    position: relative;
+}
+
+.project-banner-content {
+    position: relative;
+    z-index: 2;
+}
+
+.project-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: white;
+    margin: 0 0 1rem 0;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.project-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+}
+
+.project-status {
+    padding: 0.5rem 1rem;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    background-color: rgba(255, 255, 255, 0.2);
+    color: white;
+    min-height: 1.8rem;
+    box-sizing: border-box;
+    vertical-align: top;
+    line-height: 1.2; 
+    backdrop-filter: blur(5px);
+}
+
+.project-status.execution { 
+    background-color: rgba(255, 166, 0, 0.774); 
+    color: white; 
+} 
+
+.project-status.planning { 
+  background-color: rgba(1, 138, 1, 0.853); 
+  color: white; 
+} 
+
+.project-status.monitoring { 
+  background-color: rgba(0, 149, 255, 0.877); 
+  color: white; 
+} 
+
+.project-status.closed { 
+  background-color: rgba(100, 100, 100, 0.984); 
+  color: white; 
+} 
+
+.project-status.archived { 
+  background-color: rgb(152, 2, 2); 
+  color: white; 
+}
+
+.active-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background-color: white;
+    backdrop-filter: blur(5px);
+}
+
+.active-indicator.active span {
+    color: var(--primary-color);
+}
+
+.active-indicator.inactive span{
+    color: #b11200;
+}
+
+/* Project Details Content */
+.project-details-content {
+    padding: 2rem;
+}
+
+/* Project Header */
+.project-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.2rem;
+    border-bottom: 1px solid var(--primary-color-light);
+    padding-bottom: 1rem;
+}
+
+.project-title-inner {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0;
+}
+
+/* Timeline Info */
+.timeline-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.date-item {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.date-item i {
+    font-size: 1.2rem;
+    color: var(--primary-color);
+    background-color: var(--body-color);
+    padding: 0.5rem;
+    border-radius: 8px;
+}
+
+.date-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.date-label {
+    font-size: 0.8rem;
+    color: var(--text-color);
+    opacity: 0.7;
+}
+
+.date-value {
+    font-weight: 500;
+    color: var(--text-color);
+}
+
+/* Grid de información */
+.project-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.project-info-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.info-section {
+    margin-bottom: 0.5rem;
+}
+
+.info-section h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-color);
+    margin: 0 0 0.8rem 0;
+    opacity: 0.8;
+}
+
+.project-description {
+    color: var(--text-color);
+    line-height: 1.6;
+    margin: 0;
+    white-space: pre-line;
+    max-width: 100%;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* Badges */
+.customer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 100px;
+    background-color: rgba(255, 255, 255, 0.2);
+    color: white;
+    font-weight: 500;
+    backdrop-filter: blur(5px);
+}
+
+.team-badge,
+.status-badge,
+.active-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    background-color: var(--body-color);
+    color: var(--text-color);
+    font-weight: 500;
+}
+
+.team-badge i,
+.status-badge i,
+.active-status i {
+    font-size: 1.2rem;
+    color: var(--primary-color);
+}
+
+.status-badge.status-execution i {
+    color: orange;
+}
+
+.status-badge.status-planning i {
+    color: green;
+}
+
+.status-badge.status-monitoring i {
+    color: rgb(0, 120, 212);;
+}
+
+.status-badge.status-closed i {
+    color: rgb(80, 80, 80);;
+}
+
+.status-badge.status-archived i {
+    color: rgb(185, 13, 13);
+}
+
+/* Usuarios externos */
+.external-users {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+}
+
+.user-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background-color: var(--body-color);
+}
+
+.user-avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: var(--primary-color);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.user-name {
+    font-weight: 500;
+    color: var(--text-color);
+}
+
+.no-assigned {
+    color: var(--text-color);
+    opacity: 0.7;
+    font-style: italic;
+}
+
+/* Acciones */
+.project-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    border-top: 1px solid var(--primary-color-light);
+    padding-top: 1.5rem;
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.2rem;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--tran-03);
+}
+
+.edit-btn {
+    background-color: var(--body-color);
+    color: var(--text-color);
+    border: 2px solid var(--toggle-color);
+}
+
+.edit-btn:hover {
+    background-color: var(--primary-color-light);
+    transform: translateY(-2px);
+}
+
+.toggle-status-btn {
+    background-color: blue;
+    color: white;
+}
+
+.toggle-status-btn:hover {
+    background-color: rgb(0, 0, 131);
+    transform: translateY(-2px);
+}
+
+.delete-btn {
+    background-color: red;
+    color: white;
+}
+
+.delete-btn:hover {
+    background-color: rgb(170, 0, 0);
+    transform: translateY(-2px);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .project-container {
+        padding: 1.5rem;
+    }
+
+    .task-details-card {
+        padding: 1.5rem;
+    }
+
+    .task-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .task-info-grid {
+        grid-template-columns: 1fr;
+        gap: 1.2rem;
+    }
+
+    .project-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 600px) {
+    .header-top {
+        margin-top: 0.5rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .back-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .project-title {
+        font-size: 1.2rem;
+    }
+
+    .project-status,
+    .task-status {
+        font-size: 0.75rem;
+        padding: 0.4rem 0.8rem;
+    }
+
+    .customer-badge,
+    .project-badge {
+        font-size: 0.9rem;
+        padding: 0.4rem 0.8rem;
+    }
+
+    .user-badge {
+        padding: 0.4rem;
+    }
+
+    .user-avatar {
+        width: 1.8rem;
+        height: 1.8rem;
+        font-size: 0.75rem;
+    }
+
+    .project-container {
+        padding: 1rem;
+    }
+}
