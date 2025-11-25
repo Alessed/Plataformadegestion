@@ -170,3 +170,17 @@ def leave_team(request, team_id):
         }, status=200)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+    
+@require_http_methods(["DELETE"])
+@login_required
+@group_required('Panel Administrator')
+def delete_team(request, team_id):
+    try:
+        # Obtener el proyecto por ID
+        team = get_object_or_404(Team, id=team_id)
+        print(team)
+        team.delete()
+        
+        return JsonResponse({'status': 'success', 'message': 'Team deleted successfully'}, status=200)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)

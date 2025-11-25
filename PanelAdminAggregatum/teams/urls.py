@@ -8,5 +8,6 @@ urlpatterns = [
     path('edit/<int:team_id>/', views.edit_team, name='edit_team'),
     path('update/<int:team_id>/', views.update_team, name='update_team'),
     path('leave/<int:team_id>/', views.leave_team, name='team_leave'),
+    path('delete/<int:team_id>/', views.delete_team, name='delete_team'),
     
 ]

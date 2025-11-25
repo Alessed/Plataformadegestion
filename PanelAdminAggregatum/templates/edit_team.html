@@ -65,6 +65,11 @@
         
         <div class="form-actions">
           <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'teams_home' %}'">Cancel</button>
+
+          <button type="button" class="action-btn delete-btn" data-team-id="{{id}}">
+            Delete Team
+          </button>
+
           <button type="submit" class="submit-btn">Update Team</button>
         </div>
       </form>
