@@ -121,4 +121,63 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+
+    // Botón para eliminar el team
+    const deleteBtn = document.querySelector('.delete-btn');
+    // const projectId = this.getAttribute('data-team-id');
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', async function(event) {
+            const result =  await Swal.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#3085d6",
+                confirmButtonText: "Yes, delete this team!",
+            });
+
+            if(result.isConfirmed){
+                projectId = this.getAttribute('data-team-id');
+
+                try{
+                    const response = await fetch(`/teams/delete/${projectId}/`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        }
+                    });
+
+                    if (!response.ok) {
+                        if(response.status === 400){
+                            const data = await response.json();
+                            await Swal.fire({
+                                title: "Something went wrong!",
+                                text: "Try again in a few seconds.",
+                                icon: "error",
+                            });
+                            return;
+                        } else {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                    }else{
+                        await Swal.fire({
+                        title: "Deleted!",
+                        text: "The team has been deleted successfully!",
+                        icon: "success",
+                    });
+                    location.href = "/teams/";
+                    }
+                }catch (error) {
+                    console.error("Error:", error);
+                    await Swal.fire({
+                        title: "Something went wrong!",
+                        text: "Please try again later.",
+                        icon: "error",
+                    });
+                }
+            }
+        });
+    }
 });
