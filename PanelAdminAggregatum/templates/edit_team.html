@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="team-section">
+  <link rel="stylesheet" href="{% static 'css/edit_team.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <div class="team-container">
+    <div class="team-header">
+      <div class="header-top">
+        <h2>Edit Team</h2>
+        <button class="back-btn" onclick="window.location.href='{% url 'teams_home' %}'"><i class='bx bx-arrow-back'></i> Back</button>
+      </div> <!-- header-top -->
+    </div> <!-- team-header -->
+    
+    <div class="edit-team-form-container">
+      <form method="post" class="edit-team-form" id="editProjectForm" data-team-id="{{ id }}"> 
+        {% csrf_token %}
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Project Name</label>
+            <input type="text" id="name" name="name" required maxlength="64" placeholder="Enter team name (64 characters max.)" value="{{ name }}">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="3" placeholder="Enter team description">{{ description }}</textarea>
+          </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group full-width">
+                <label>Members</label>
+
+                <!-- Miembros ya seleccionados -->
+                <div class="selected-users" id="selectedUsers">
+                    {% for member in members %}
+                    <div class="user-chip" data-user-id="{{ member.id }}">
+                        {{ member.first_name }} {{ member.last_name }}
+                        <span class="remove-chip">&times;</span>
+                        <input type="hidden" name="members" value="{{ member.id }}">
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Buscador -->
+                <input type="text" id="user-search" placeholder="Search user...">
+
+                <!-- Lista seleccionable -->
+                <div class="user-list" id="userList">
+                    {% for user in all_users %}
+                    <label class="user-item" data-username="{{ user.username|lower }}">
+                        <input type="checkbox" value="{{ user.id }}"
+                            {% if user in members %}checked{% endif %}
+                        >
+                        <span>{{ user.first_name }} {{ user.last_name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'teams_home' %}'">Cancel</button>
+          <button type="submit" class="submit-btn">Update Team</button>
+        </div>
+      </form>
+    </div>
+  </div> <!-- team-container -->
+</section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/edit_team.js' %}"></script>
+
+{% endblock main %}

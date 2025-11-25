@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="team-section">
+  <link rel="stylesheet" href="{% static 'css/add_team.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <div class="team-container">
+    <div class="team-header">
+      <div class="header-top">
+        <h2>Add Team</h2>
+        <button class="back-btn" onclick="window.location.href='{% url 'teams_home' %}'"><i class='bx bx-arrow-back'></i> Back</button>
+      </div> <!-- header-top -->
+    </div> <!-- team-header -->
+    
+    <div class="add-team-form-container">
+      <form method="post" class="add-team-form" id="addTeamForm">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" required maxlength="64" placeholder="Enter team name (64 characters max.)">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Description (optional)</label>
+            <textarea id="description" name="description" rows="3" placeholder="Enter team description"></textarea>
+          </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group full-width">
+                <label>Members</label>
+                <input type="text" id="user-search" placeholder="Search user...">
+
+                <div class="user-list">
+                    {% for user in all_users %}
+                    <label class="user-item">
+                        <input type="checkbox" name="members" value="{{ user.id }}">
+                        <span>{{ user.first_name }} {{ user.last_name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'teams_home' %}'">Cancel</button>
+          <button type="submit" class="submit-btn">Create Team</button>
+        </div>
+
+      </form>
+    </div>
+  </div> <!-- team-container -->
+</section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/add_team.js' %}"></script>
+{% endblock main %}
