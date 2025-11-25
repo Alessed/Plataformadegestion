@@ -1,16 +1,649 @@
 @import url('sidebar.css');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-section h2 {
-    color: var(--text-color);
-    font-size: 1.8rem;
-    font-weight: 700;
-    margin: 0;
+
+.teams-section {
+  font-family: 'Inter', sans-serif;
+}
+
+.teams-container {
+  margin: 0 0;
+  padding: 2rem;
+  max-width: 2100px;
+}
+
+
+/* ESTILO HEADER */
+.teams-header {
+  margin-bottom: 2rem;
+  position: relative;
+}
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: -1.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.header-top h2 {
+  color: var(--text-color);
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.add-teams-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--primary-color);
+  color: white;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--tran-03);
+}
+
+.add-teams-btn:hover {
+  background-color: var(--container-color);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* FILTRO SEARCH */
+.search-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.5rem;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  background-color: var(--sidebar-color);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  width: 50%;
+  transition: var(--tran-03);
+  border: 1px solid var(--primary-color-light);
+}
+
+.search-container:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(var(--primary-color-rgb), 0.1);
+}
+
+.search-container i {
+  color: var(--text-color);
+  margin-right: 0.5rem;
+}
+
+.search-input {
+  border: none;
+  background: transparent;
+  width: 100%;
+  color: var(--text-color);
+  outline: none;
+}
+
+.filter-options {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: relative; 
+}
+.filter-options .filter-group .filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.filter-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.filters-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--sidebar-color);
+  color: var(--text-color);
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--tran-03);
+  border: 1px solid var(--primary-color-light);
+}
+
+.filters-btn:hover {
+  background-color: var(--primary-color-light);
+}
+
+.view-toggle {
+  display: flex;
+  align-items: center;
+  background-color: var(--sidebar-color);
+  border-radius: 8px;
+  padding: 0.3rem;
+  border: 1px solid var(--primary-color-light);
+}
+
+.view-toggle i {
+  padding: 0.3rem;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: var(--text-color);
+  transition: var(--tran-03);
+  border-radius: 4px;
+}
+
+.view-toggle i.active {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+
+/* PANEL FILTROS */
+.apply-filters-btn, .reset-filters-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: var(--tran-03);
+  font-weight: 500;
+}
+
+.apply-filters-btn {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.apply-filters-btn:hover {
+  background-color: var(--container-color);
+  transform: translateY(-2px);
+}
+
+.reset-filters-btn {
+  background-color: transparent;
+  color: var(--text-color);
+  border: 1px solid var(--primary-color-light);
+}
+
+.reset-filters-btn:hover {
+  background-color: var(--primary-color-light);
+}
+
+
+/* LISTA DE TEAMS */
+/* Lista de proyectos */
+.teams-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  margin-top: 2rem;
+}
+
+/* Alineación para el mensaje vacío en ambas vistas */
+.teams-list .no-teams {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+/* Estilos para vista de cuadrícula (por defecto) */
+.teams-list.grid-mode {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+/* Estilos para vista de lista - NUEVO */
+.teams-list.list-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.teams-list.list-mode .no-teams {
+  width: 100%;
+}
+
+.teams-list.list-mode .team-card {
+  display: grid;
+  grid-template-columns: 1fr 150px 200px 180px auto;
+  align-items: center;
+  padding: 16px 24px;
+}
+
+.teams-list.list-mode .card-top {
+  grid-column: 5;
+  grid-row: 1;
+}
+
+.teams-list.list-mode .team-title {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+
+.teams-list.list-mode .team-progress {
+  grid-column: 2;
+  grid-row: 1;
+  margin-right: 25px;
+}
+
+.teams-list.list-mode .team-details {
+  grid-column: 3;
+  grid-row: 1;
+  margin-top: 15px
+}
+
+.teams-list.list-mode .team-team {
+  grid-column: 4;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+}
+
+.teams-list.list-mode .animated-btn {
+  display: none;
+}
+
+
+/* Animaciones de entrada para proyectos */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* CARD PARA VER LISTA DE CADA TEAM */
+.team-card {
+  background-color: var(--sidebar-color);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+  transition: var(--tran-03);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  animation: fadeInUp 0.5s ease-out forwards;
+  opacity: 0;
+  animation-delay: calc(var(--i, 0) * 100ms);
+}
+
+.team-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary-color), var(--container-color));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.team-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+}
+
+.team-card:hover::before {
+  transform: scaleX(1);
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.team-name {
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  background-color: rgba(0, 150, 255, 0.15);
+  color: rgb(0, 120, 212);
+}
+
+/* .team-status.execution {
+  background-color: rgba(255, 165, 0, 0.15);
+  color: orange;
+}
+
+.team-status.planning {
+  background-color: rgba(0, 200, 0, 0.15);
+  color: green;
+}
+
+.team-status.monitoring {
+  background-color: rgba(0, 150, 255, 0.15);
+  color: rgb(0, 120, 212);
+}
+
+.team-status.closed {
+  background-color: rgba(100, 100, 100, 0.15);
+  color: rgb(80, 80, 80);
+}
+
+.team-status.archived {
+  background-color: rgba(225, 62, 62, 0.315);
+  color: rgb(185, 13, 13);
+} */
+/* Acciones */
+.team-actions i {
+  font-size: 1.2rem;
+  color: var(--text-color);
+  cursor: pointer;
+  padding: 0.3rem;
+  border-radius: 50%;
+  transition: var(--tran-03);
+}
+
+.team-actions i:hover {
+  background-color: var(--primary-color-light);
+}
+
+.team-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin: 0 0 1.2rem 0;
+}
+
+.team-details {
+  margin-bottom: 1.2rem;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+  color: var(--text-color);
+  font-size: 0.9rem;
+}
+
+.detail-item i {
+  font-size: 1.1rem;
+  color: var(--text-color);
+}
+/* PERSONALIZACION DE MIEMBROS */
+.teams-members {
+  display: flex;
+  flex-direction: column;   
+  align-items: flex-start;  
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.team-label {
+  font-size: 0.9rem;
+  color: var(--text-color);
+}
+
+.team-members {
+  display: flex;
+  align-items: center;
+}
+
+.team-members-vertical {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.member-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #3a7bd5;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.member-name {
+  font-size: 12px;
+  color: #333;
+}
+
+/* Botón animado */
+.animated-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--primary-color), var(--container-color));
+  /* background: linear-gradient(90deg, #3b82f6, #1e293b); */
+  color: white;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  position: relative;
+  text-decoration: none;
+}
+
+.animated-btn span {
+  position: relative;
+  z-index: 1;
+  transition: all 0.3s ease;
+}
+
+.animated-btn i {
+  position: relative;
+  z-index: 1;
+  font-size: 1.2rem;
+  transition: all 0.3s ease;
+  opacity: 0;
+  transform: translateX(-10px);
+  width: 0;
+}
+
+.animated-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--container-color), var(--primary-color));
+  /* background: linear-gradient(90deg, #1e293b, #3b82f6); */
+  opacity: 0;
+  transition: all 0.3s ease;
+}
+
+.animated-btn:hover {
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+
+.animated-btn:hover::before {
+  opacity: 1;
+}
+
+.animated-btn:hover i {
+  opacity: 1;
+  transform: translateX(3px);
+  width: auto;
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.2rem;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--tran-03);
+}
+.delete-btn {
+    background-color: red;
+    color: white;
+}
+
+.delete-btn:hover {
+    background-color: rgb(170, 0, 0);
+    transform: translateY(-2px);
+}
+
+/* Estado vacío - No hay proyectos */
+.no-teams {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  color: var(--text-color);
+  opacity: 0.6;
+  background-color: var(--sidebar-color);
+  border-radius: 12px;
+  margin: 2rem 0;
+  min-height: 200px;
+  width: 100%;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--primary-color-light);
+}
+
+.no-teams i {
+  font-size: 3.5rem;
+  margin-bottom: 1rem;
+  color: var(--primary-color);
+  opacity: 0.8;
+}
+
+.no-teams p {
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .teams-list.list-mode .team-card {
+    grid-template-columns: 1fr 120px 150px 150px auto;
+  }
+}
+
+@media (max-width: 992px) {  
+  .teams-list.list-mode .team-card {
+    grid-template-columns: 1fr 100px 120px 120px auto;
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 768px) {
+  .teams-container {
+    padding: 1.5rem;
+  }
+  
+  .search-filters {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+  
+  .search-container {
+    width: 100%;
+  }
+  
+  .filter-options {
+    justify-content: space-between;
+  }
+  
+  .teams-list.list-mode .team-card {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 12px;
+  }
+  
+  .teams-list.list-mode .card-top {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  
+  .teams-list.list-mode .team-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  
+  .teams-list.list-mode .team-progress {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  
+  .teams-list.list-mode .team-details {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  
+  .teams-list.list-mode .team-team {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
 }
 
 @media (max-width: 576px) {
-    section h2 {
-        text-align: center;
-        padding-left: 0;
-    }
+  .teams-container {
+    padding: 1rem;
+  }
+  
+  .header-top {
+    margin-top: 2rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .add-team-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .filters-panel {
+    width: 100%;
+    left: 0;
+    right: 0;
+  }
+  
+  .teams-list.list-mode .team-card {
+    display: flex;
+    flex-direction: column;
+  }
 }
-    
