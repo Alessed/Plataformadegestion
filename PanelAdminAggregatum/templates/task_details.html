@@ -15,7 +15,7 @@
     <div class="task-details-container">
       <div class="task-details-card priority-{{ priority }}">
         <div class="task-header">
-          <h3 class="task-title">{{ title }}</h3>
+          <h3 class="task-title">{{ id }} - {{ title }}</h3>
           {% if status.status == "Not Started"%}
           <div class="task-status not-started">{{ status }}</div>
           {% else %}

@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const endDatetimeInput = document.getElementById('end_datetime');
     const addTicketForm = document.getElementById('addTicketForm');
     const projectSelect = document.getElementById('project');
-    
+    console.log("assignedUsersList ",assignedUsersList)
     // Función para añadir usuarios asignados a la lista
     addUserBtn.addEventListener('click', function() {
         const selectedOption = assignedUserSelect.options[assignedUserSelect.selectedIndex];
@@ -69,6 +69,7 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault(); 
             
             const formData = new FormData(addTicketForm);
+            console.log(formData.assignedUsersList)
             
             try {
                 const response = await fetch('/tickets/create_ticket/', {

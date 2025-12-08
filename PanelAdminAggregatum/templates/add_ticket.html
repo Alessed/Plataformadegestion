@@ -98,7 +98,7 @@
             <label>Assigned To (optional)</label>
             <div class="assigned-users-container">
               <div class="select-wrapper">
-                <select id="assigned_user" name="assigned_user">
+                <select id="assigned_user">
                   <option value="" disabled selected>Select user</option>
                   {% for user in users %}
                     <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>

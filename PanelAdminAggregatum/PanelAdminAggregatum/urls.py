@@ -20,6 +20,9 @@ from django.urls.conf import include
 from django.contrib.auth import views as auth_views
 from django.views.generic import RedirectView
 from django.contrib.staticfiles.storage import staticfiles_storage
+from django.conf.urls.i18n import i18n_patterns
+from django.conf import settings
+from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -31,5 +34,6 @@ urlpatterns = [
     path('notifications/', include('notifications.urls')),
     path('teams/', include('teams.urls')),
     path('profile/', include('uprofile.urls')),
+    path('i18n/', include('django.conf.urls.i18n')),
     path('favicon.ico', RedirectView.as_view(url='/static/img/favicon.ico')),
 ]

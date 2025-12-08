@@ -8,6 +8,9 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
 from django.utils import timezone
+from django.template.loader import render_to_string
+from django.core.mail import send_mail, EmailMessage
+from django.conf import settings
 
 @require_http_methods(["GET"])
 @login_required
@@ -190,6 +193,42 @@ def create_project(request):
         if project and project.id:
             if external_users:
                 project.external_users.set(external_users)
+            
+            notification_users = []
+
+            if assigned_team:
+                team_members = assigned_team.members.all()  # <-- Aquí vienen los usuarios
+                team_emails = [u.email for u in team_members if u.email]
+                notification_users.extend(team_emails)
+                print(notification_users)
+            # notification_users.append('agarcia@aggregatum.com')
+            # Datos de ejemplo que pueden venir de una base de datos o formularios
+            data = {
+                    'name': name,
+                    'description': description,
+                    'customer': customer,
+                    'start_date': start_date,
+                    'end_date':end_date,
+                    'team': assigned_team,
+                    'status':status,
+                    'active':active,
+                }
+
+            # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
+            subject = f"PROYECTO #{project.id}"
+            message = render_to_string('email_project.html', data)  # Carga la plantilla y la personaliza
+                # Crear el mensaje de correo electrónico
+            email = EmailMessage(
+                    subject,   # Asunto
+                    message,   # Cuerpo del correo
+                    settings.EMAIL_HOST_USER,      # Remitente
+                    notification_users,    # Destinatario(s)
+                )
+
+                # Enviar el correo
+            email.content_subtype = "html"  # Esto le indica a Django que el contenido es HTML
+            email.send(fail_silently=False)  # Envía el correo
+
             return JsonResponse({'status': 'success',
                                  'message': 'Project created successfully'
                                  }, status=201) 

@@ -169,12 +169,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Función para actualizar el panel de detalles con los datos del ticket
     function updateTicketDetailPanel(ticket) {
+        const idElement = document.querySelector('.ticket-detail');
+        if (idElement) {
+            idElement.setAttribute('data-ticket-id', ticket.id);
+            console.log("TICKET: ", ticket.id)
+        }
         // Actualizar título
         const titleElement = document.querySelector('.ticket-detail-header h3');
         if (titleElement) {
-            titleElement.textContent = ticket.title;
+            titleElement.textContent = ticket.id + ' - ' + ticket.title;
         }
-        
+                
         // Actualizar información del proyecto
         const projectElement = document.querySelector('.info-row:nth-child(1) .info-value');
         if (projectElement) {
@@ -310,15 +315,129 @@ document.addEventListener('DOMContentLoaded', function() {
             btn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 const action = this.querySelector('i').className;
-                
+                const ticketDetail = document.querySelector('.ticket-detail');
+                const ticketId = ticketDetail?.dataset?.ticketId;
                 if (action.includes('bx-edit')) {
                     console.log('Editar ticket');
+                    location.href = `/tickets/edit_ticket/${ticketId}/`;
                 } else if (action.includes('bx-trash')) {
-                    console.log('Eliminar ticket');
+                    confirmDelete(ticketId);
                 } else if (action.includes('bx-check-circle')) {
+                    confirmClose(ticketId);
                     console.log('Marcar ticket como completado');
                 }
             });
         });
     }
+
+    function confirmDelete(ticketId) {
+    Swal.fire({
+        title: "Delete ticket?",
+        text: "This action cannot be undone.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        cancelButtonColor: "#3085d6",
+        confirmButtonText: "Yes, delete it",
+        cancelButtonText: "Cancel"
+    }).then((result) => {
+
+        if (result.isConfirmed) {
+            // Ejecutar el DELETE real
+            deleteTicket(ticketId);
+        }
+    });
+}
+function deleteTicket(ticketId) {
+    
+    fetch(`delete_ticket/${ticketId}/`, {
+        method: "DELETE",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+        }
+    })
+    .then((response) => {
+        if (!response.ok) throw new Error("Error deleting ticket");
+        return response.json();
+    })
+    .then((data) => {
+
+        Swal.fire({
+            icon: "success",
+            title: "Ticket deleted!",
+            text: "The ticket was removed successfully.",
+            timer: 1500,
+            showConfirmButton: false
+        });
+
+        // Recarga la vista después del mensaje
+        setTimeout(() => location.reload(), 1600);
+    })
+    .catch((err) => {
+        console.error("Delete error:", err);
+
+        Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Could not delete the ticket.",
+        });
+    });
+}
+function confirmClose(ticketId) {
+    Swal.fire({
+        title: "Close ticket?",
+        text: "This action cannot be undone.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        cancelButtonColor: "#3085d6",
+        confirmButtonText: "Yes, close it",
+        cancelButtonText: "Cancel"
+    }).then((result) => {
+
+        if (result.isConfirmed) {
+            // Ejecutar el close
+            closeTicket(ticketId);
+        }
+    });
+}
+function closeTicket(ticketId) {
+    
+    fetch(`close_ticket/${ticketId}/`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+        }
+    })
+    .then((response) => {
+        if (!response.ok) throw new Error("Error closing ticket");
+        return response.json();
+    })
+    .then((data) => {
+
+        Swal.fire({
+            icon: "success",
+            title: "Ticket closed!",
+            text: "The ticket was closed successfully.",
+            timer: 1500,
+            showConfirmButton: false
+        });
+
+        // Recarga la vista después del mensaje
+        setTimeout(() => location.reload(), 1600);
+    })
+    .catch((err) => {
+        console.error("Delete error:", err);
+
+        Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Could not close the ticket.",
+        });
+    });
+}
+
+
 }); 

@@ -10,6 +10,9 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.contrib.auth.models import Group
+from django.template.loader import render_to_string
+from django.core.mail import send_mail, EmailMessage
+from django.conf import settings
 
 
 def get_task_data(tasks, include_members_assigned=False, group_name=None):
@@ -199,7 +202,7 @@ def create_task(request):
     status_id = request.POST.get('status')
     priority_id = request.POST.get('priority')
     assigned_to = request.POST.getlist('assigned_to')
-    
+    notification_users = []
     try:
         # Crear la tarea
         task = Task.objects.create(
@@ -217,6 +220,53 @@ def create_task(request):
             # Asignar usuarios si los hay
             if assigned_to:
                 task.assigned_to.set(assigned_to)
+                
+                assigned_users = task.assigned_to.all()
+                assigned_emails = [u.email for u in assigned_users if u.email]
+
+                # Agregar correos a la lista de notificaciones
+                notification_users.extend(assigned_emails)
+
+                
+                # Determinar color según prioridad
+                priority_color = "#4CAF50"  # Verde por defecto
+
+                if task.priority.priority.lower() == "high":
+                    priority_color = "#e53935"  # Rojo
+                    priority = "HIGH"
+                elif task.priority.priority.lower() == "medium":
+                    priority_color = "#fb8c00"  # Naranja
+                    priority = "MEDIUM"
+                elif task.priority.priority.lower() == "low":
+                    priority_color = "#43a047"  # Verde
+                    priority = "LOW"
+                # Datos de ejemplo que pueden venir de una base de datos o formularios
+                data = {
+                        'title': title,
+                        'project': task.project,
+                        'description': task.description,
+                        'start_date': start_date,
+                        'end_date':estimated_end_date,
+                        'status':task.status,
+                        'priority':priority,
+                        'priority_color': priority_color,
+                    }
+                # notification_users.append('dsalazar@aggregatum.com')
+                # notification_users.append('agarcia@aggregatum.com')
+                # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
+                subject = f"TAREA #{task.id}"
+                message = render_to_string('email_task.html', data)  # Carga la plantilla y la personaliza
+                    # Crear el mensaje de correo electrónico
+                email = EmailMessage(
+                        subject,   # Asunto
+                        message,   # Cuerpo del correo
+                        settings.EMAIL_HOST_USER,      # Remitente
+                        notification_users,    # Destinatario(s)
+                    )
+
+                    # Enviar el correo
+                email.content_subtype = "html"  # Esto le indica a Django que el contenido es HTML
+                email.send(fail_silently=False)  # Envía el correo
 
             return JsonResponse({
                 'status': 'success', 

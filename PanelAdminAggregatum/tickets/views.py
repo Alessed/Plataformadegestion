@@ -6,6 +6,10 @@ from .models import Ticket, User, Priority, Status, Project
 from teams.models import Team
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
+from django.core.mail import send_mail, EmailMessage
+from django.conf import settings
+
 
 # Create your views here.
 @require_http_methods(["GET"])
@@ -307,6 +311,7 @@ def add_ticket(request):
 def create_ticket(request):
     try:
         actual_user = request.user
+        notification_users = []
         context = {}
         # Obtenemos los datos del formulario
         title = request.POST.get('title')
@@ -317,7 +322,6 @@ def create_ticket(request):
         status_id = request.POST.get('status')
         end_datetime = request.POST.get('end_datetime')
         assigned_to = request.POST.getlist('assigned_to')
-        
         # Obtener instancias de proyecto y status
         project = Project.objects.get(id=project_id)
         status = Status.objects.get(id=status_id)
@@ -336,15 +340,184 @@ def create_ticket(request):
             end_datetime=end_datetime,
             created_by=actual_user,
         )
-        
+
         if ticket:
             # Asignar usuarios al ticket
             if assigned_to:
                 ticket.assigned_to.set(assigned_to)
+
+                assigned_users = ticket.assigned_to.all()
+                assigned_emails = [u.email for u in assigned_users if u.email]
+
+                # Agregar correos a la lista de notificaciones
+                notification_users.extend(assigned_emails)
+
+                # Determinar color según prioridad
+                priority_color = "#4CAF50"  # Verde por defecto
+
+                if priority.priority.lower() == "high":
+                    priority_color = "#e53935"  # Rojo
+                    priority = "HIGH"
+                elif priority.priority.lower() == "medium":
+                    priority_color = "#fb8c00"  # Naranja
+                    priority = "MEDIUM"
+                elif priority.priority.lower() == "low":
+                    priority_color = "#43a047"  # Verde
+                    priority = "LOW"
+
+                # Determinar color según status
+                status_color = "#1e88e5"  # Azul por defecto
+
+                if status.status.lower() == "open":
+                    status_color = "#1e88e5"  # Azul
+                    status = "OPEN"
+                elif status.status.lower() == "assigned":
+                    status_color = "#fb8c00"  # Naranja
+                    status = "ASSIGNED"
+                elif status.status.lower() == "resolved":
+                    status_color = "#43a047"  # Verde
+                    status = "RESOLVED"
+                # Datos de ejemplo que pueden venir de una base de datos o formularios
+                data = {
+                        'title': title,
+                        'project': project,
+                        'description': description,
+                        'type_ticket': type_ticket,
+                        'priority':priority,
+                        'priority_color': priority_color,
+                        'status': status,
+                        'status_color': status_color,
+                        'end_datetime': end_datetime,
+                        'user':actual_user,
+                    }
+                
+                # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
+                subject = f"TICKET #{ticket.id}"
+                print(subject)
+                message = render_to_string('email_ticket.html', data)  # Carga la plantilla y la personaliza
+                print(message)
+                    # Crear el mensaje de correo electrónico
+                email = EmailMessage(
+                        subject,   # Asunto
+                        message,   # Cuerpo del correo
+                        settings.EMAIL_HOST_USER,      # Remitente
+                        notification_users,    # Destinatario(s)
+                    )
+                print(email)
+
+                    # Enviar el correo
+                email.content_subtype = "html"  # Esto le indica a Django que el contenido es HTML
+                email.send(fail_silently=False)  # Envía el correo
+            
             return JsonResponse({'message': 'Ticket created successfully', 'status': 200})
         else:
             return JsonResponse({'message': 'Error creating ticket', 'status': 500})
     except Exception as e:
         print(e)
         return JsonResponse({'error': str(e)}, status=500)
+
+@require_http_methods(["DELETE"])
+@login_required
+@group_required('Panel Administrator','Aggregatum Internal')
+def delete_ticket(request, ticket_id):
+    try:
+        # Obtener el proyecto por ID
+        ticket = get_object_or_404(Ticket, id=ticket_id)
+        print(ticket)
+        ticket.delete()
+        
+        return JsonResponse({'status': 'success', 'message': 'Team deleted successfully'}, status=200)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
     
+@require_http_methods(["GET"])
+@login_required
+@group_required('Panel Administrator','Aggregatum Internal')
+def edit_ticket(request, ticket_id):
+    try:
+        context = {}
+        # Obtener el proyecto por ID
+        ticket  = get_object_or_404(Ticket, id=ticket_id)
+        context = {
+            'ticket': ticket,
+            "projects": Project.objects.all(),
+            "priorities": Priority.objects.all(),
+            "statuses": Status.objects.all(),
+            "users": User.objects.all(),
+        }
+        return render(request, 'edit_ticket.html', context)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+    
+
+@require_http_methods(["POST"])
+@login_required
+@group_required('Panel Administrator','Aggregatum Internal')
+def update_ticket(request, ticket_id):
+    ticket = get_object_or_404(Ticket, id=ticket_id)
+    try:
+        ticket.title = request.POST.get("title")
+        ticket.description = request.POST.get("description")
+
+        # Project (FK)
+        project_id = request.POST.get("project")
+        if project_id:
+            ticket.project = get_object_or_404(Project, id=project_id)
+
+        # Type
+        ticket.type_ticket = request.POST.get("type_ticket")
+
+        # Priority (FK)
+        priority_id = request.POST.get("priority")
+        if priority_id:
+            ticket.priority = get_object_or_404(Priority, id=priority_id)
+
+        # Status (FK)
+        status_id = request.POST.get("status")
+        if status_id:
+            ticket.status = get_object_or_404(Status, id=status_id)
+
+        # Optional date
+        ticket.end_datetime = request.POST.get("end_datetime") or None
+
+        ticket.save()
+
+        # Assigned users (ManyToMany)
+        assigned_users_ids = request.POST.getlist("assigned_users[]")
+        ticket.assigned_to.set(assigned_users_ids)
+
+
+
+        return JsonResponse({
+                "status": "success",
+                "message": "Team updated successfully"
+            }, status=200)
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+    
+
+@require_http_methods(["POST"])
+@login_required
+@group_required('Panel Administrator','Aggregatum Internal')
+def close_ticket(request, ticket_id):
+    try:
+        # Obtener el proyecto por ID
+        ticket = get_object_or_404(Ticket, id=ticket_id)
+        closed_status = Status.objects.get(status='Closed', category='ticket')
+        ticket.status = closed_status
+        #ticket.end_datetime = timezone.now()  # opcional 
+        ticket.save() 
+        
+        return JsonResponse({
+            'status': 'success',
+            'message': 'Ticket closed successfully'
+        }, status=200)
+
+    except Status.DoesNotExist:
+        return JsonResponse({
+            'error': 'Status Closed for category Ticket does not exist'
+        }, status=404)
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)

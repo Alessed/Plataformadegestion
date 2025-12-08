@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% load static %}
+{% block main %}
+<section class="ticket-section">
+    <link rel="stylesheet" href="{% static 'css/edit_ticket.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+    <div class="ticket-container">
+
+        <div class="ticket-header">
+            <div class="header-top">
+                <h2>Edit Ticket</h2>
+                <button class="back-btn" onclick="window.location.href='{% url 'tickets_home' %}'">
+                    <i class='bx bx-arrow-back'></i> Back
+                </button>
+            </div>
+        </div>
+
+        <div class="edit-ticket-form-container">
+            <form method="post" class="edit-ticket-form" id="editTicketForm" action="{% url 'update_ticket' ticket.id %}">
+                {% csrf_token %}
+
+                <!-- TITLE + PROJECT -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="title">Title</label>
+                        <input type="text"
+                               id="title"
+                               name="title"
+                               required maxlength="64"
+                               placeholder="Enter ticket title"
+                               value="{{ ticket.title }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="project">Project</label>
+                        <div class="select-wrapper">
+                            <select id="project" name="project" required>
+                                <option value="" disabled>Select project</option>
+                                {% for project in projects %}
+                                    <option value="{{ project.id }}"
+                                        {% if ticket.project.id == project.id %}selected{% endif %}>
+                                        {{ project.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <!-- <i class='bx bx-chevron-down'></i> -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DESCRIPTION -->
+                <div class="form-row">
+                    <div class="form-group full-width">
+                        <label for="description">Description</label>
+                        <textarea id="description"
+                                  name="description"
+                                  rows="3"
+                                  required>{{ ticket.description }}</textarea>
+                    </div>
+                </div>
+
+                <!-- TYPE + PRIORITY + STATUS -->
+                <div class="form-row">
+
+                    <div class="form-group">
+                        <label for="type_ticket">Type</label>
+                        <div class="select-wrapper">
+                            <select id="type_ticket" name="type_ticket" required>
+                                <option value="" disabled>Select type</option>
+
+                                <option value="feature" {% if ticket.type == "feature" %}selected{% endif %}>Feature</option>
+                                <option value="bug" {% if ticket.type == "bug" %}selected{% endif %}>Bug/Issue</option>
+                                <option value="support" {% if ticket.type == "support" %}selected{% endif %}>Support Request</option>
+                                <option value="access" {% if ticket.type == "access" %}selected{% endif %}>Access Request</option>
+
+                            </select>
+                            <!-- <i class='bx bx-chevron-down'></i> -->
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Priority</label>
+                        <div class="select-wrapper">
+                            <select id="priority" name="priority" required>
+                                {% for priority in priorities %}
+                                    <option value="{{ priority.id }}"
+                                        {% if ticket.priority.id == priority.id %}selected{% endif %}>
+                                        {{ priority.priority|capfirst }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <!-- <i class='bx bx-chevron-down'></i> -->
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">Status</label>
+                        <div class="select-wrapper">
+                            <select id="status" name="status" required>
+                                {% for status in statuses %}
+                                    <option value="{{ status.id }}"
+                                        {% if ticket.status.id == status.id %}selected{% endif %}>
+                                        {{ status.status|capfirst }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <!-- <i class='bx bx-chevron-down'></i> -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- END DATE -->
+                <div class="form-row">
+                    <div class="form-group date-group">
+                        <label for="end_datetime">End Date</label>
+                        <div class="input-with-icon">
+                            <i class='bx bx-calendar'></i>
+                            <input type="datetime-local"
+                                   id="end_datetime"
+                                   name="end_datetime"
+                                   value="{{ ticket.end_datetime|date:'Y-m-d\\TH:i' }}">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ASSIGNED USERS -->
+                <div class="form-row">
+                    <div class="form-group full-width">
+                        <label>Assigned Users</label>
+
+                        <!-- Chips de usuarios seleccionados -->
+                        <div class="selected-users" id="selectedUsers">
+                            {% for u in ticket.assigned_to.all %}
+                            <div class="user-chip" data-user-id="{{ u.id }}">
+                                {{ u.first_name }} {{ u.last_name }}
+                                <span class="remove-chip">&times;</span>
+                                <input type="hidden" name="assigned_users[]" value="{{ u.id }}">
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Buscador -->
+                        <input type="text" id="user-search" placeholder="Search user...">
+
+                        <!-- Lista de usuarios -->
+                        <div class="user-list" id="userList">
+                            {% for user in users %}
+                            <label class="user-item" data-username="{{ user.first_name|lower }} {{ user.last_name|lower }}">
+                                <input 
+                                    type="checkbox" 
+                                    value="{{ user.id }}"
+                                    {% if user in ticket.assigned_to.all %}checked{% endif %}
+                                >
+                                <span>{{ user.first_name }} {{ user.last_name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                </div>
+
+
+
+
+
+                <!-- ACTION BUTTONS -->
+                <div class="form-actions">
+                    <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'tickets_home' %}'">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="submit-btn">
+                        Update Ticket
+                    </button>
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/edit_ticket.js' %}"></script>
+{% endblock main %}
