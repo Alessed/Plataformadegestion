@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-2dxuygf%dm)k2ld&nsc=r$)*hxwbbii=n5nk7d^u&9w7k&#8ym
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['192.168.100.193', 'localhost', '127.0.0.1', '172.10.1.123']
+ALLOWED_HOSTS = ['192.168.100.193', 'localhost', '127.0.0.1', '172.10.1.123','192.168.1.80','192.168.100.236']
 
 
 # Application definition
@@ -52,6 +52,7 @@ LOGOUT_REDIRECT_URL = '/accounts/login'
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware', #AGREGUE ESTO NUEVO
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -124,14 +125,33 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+# LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# TIME_ZONE = 'UTC'
+
+# USE_I18N = True
+
+# USE_TZ = False
+
+# Internationalization
+# https://docs.djangoproject.com/en/5.1/topics/i18n/
+
+LANGUAGE_CODE = 'en'   # idioma por defecto
 
 USE_I18N = True
-
+USE_L10N = True
 USE_TZ = False
 
+# Lista de idiomas disponibles
+LANGUAGES = [
+    ('en', 'English'),
+    ('es', 'Español'),
+]
+
+# Carpeta donde se guardarán las traducciones .po/.mo
+LOCALE_PATHS = [
+    BASE_DIR / 'locale',
+]
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
@@ -162,3 +182,13 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Cross-Origin-Opener-Policy settings
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+
+#CONFIGURACION DE CORREO
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+
+EMAIL_HOST = 'smtp.gmail.com'  # Servidor SMTP de Microsoft
+EMAIL_PORT = 587  # Puerto para TLS
+EMAIL_USE_TLS = True  # Usar TLS para seguridad
+EMAIL_HOST_USER = 'agarcia@aggregatum.com'  # Dirección de correo
+EMAIL_HOST_PASSWORD = 'tpod vkwg vjjv foab'  # Contraseña del correo
+DEFAULT_FROM_EMAIL = 'agarcia@aggregatum.com'  # Remitente por defecto

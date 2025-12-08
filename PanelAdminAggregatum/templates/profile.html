@@ -4,12 +4,105 @@
 <section>
   <link rel="stylesheet" href="{% static 'css/profile.css' %}">
   <h2>My Profile</h2>
-  <div class="container mt-4">
-    
+  <div class="profile-big">
+    <div class="profile-container">
+
+    <!-- LEFT SIDE -->
+    <div class="profile-left">
+      <div class="avatar-large">
+        <img src="{% static 'img/usuario.png' %}" alt="User Avatar">
+      </div>
+
+      <h2 class="username">{{ user.first_name }} {{ user.last_name }}</h2>
+
+      <!-- <p class="user-role">
+        <i class='bx bx-shield-quarter'></i>
+        {{ group_name }}
+      </p> -->
+
+      <button class="btn edit-btn" id="editToggle">
+        <i class='bx bx-edit'></i> Edit Profile
+      </button>
+
+      <button class="btn save-btn" id="saveChanges" style="display:none;">
+        <i class='bx bx-check'></i> Save
+      </button>
+
+      <button class="btn cancel-btn" id="cancelChanges" style="display:none;" onclick="window.location.href='{% url 'profile_home' %}'">
+       <i class='bx  bx-x'></i>  Cancel
+      </button>
+      <!-- <button class="btn logout-btn" onclick="window.location.href='{% url 'logout' %}'">
+        <i class='bx bx-log-out'></i> Logout
+      </button> -->
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="profile-right">
+
+      <h3>User information</h3>
+
+      <div class="info-grid">
+
+        <div class="info-box">
+          <i class='bx bx-id-card'></i>
+          <span class="view-field" id="view-username">Username: {{ user.username }}</span>
+          <input class="edit-field" id="edit-username" value="{{ user.username }}">
+        </div>
+
+        <div class="info-box">
+          <i class='bx bx-envelope'></i>
+          <span class="view-field" id="view-email">{{ user.email }}</span>
+          <input class="edit-field" id="edit-email" value="{{ user.email }}">
+        </div>
+
+        <div class="info-box">
+          <i class='bx bx-user'></i>
+          <span class="view-field" id="view-name">Name: {{ user.first_name }} {{ user.last_name }}</span>
+          <input class="edit-field" id="edit-firstname" placeholder="First name" value="{{ user.first_name }}">
+          <input class="edit-field" id="edit-lastname" value="{{ user.last_name }}">
+        </div>
+
+        <div class="info-box">
+          <i class='bx bx-calendar'></i>
+          <span>Member since: {{ user.date_joined|date:"Y-m-d" }}</span>
+        </div>
+
+        <div class="info-box">
+          <i class='bx bx-timer'></i>
+          <span>Last login: {{ user.last_login|date:"Y-m-d H:i" }}</span>
+        </div>
+
+        <!-- <div class="info-box">
+          <i class='bx bx-lock'></i>
+          <span class="view-field" id="view-password">********</span>
+          <input class="edit-field" id="edit-password" type="password" placeholder="New password">
+        </div> -->
+
+      </div>
+
+      <h3 class="mt-30">Activity</h3>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <p class="stat-number">{{ teams|length }}</p>
+          <p class="stat-label">Assigned teams</p>
+        </div>
+
+        <!-- <div class="stat-card">
+          <p class="stat-number">12</p>
+          <p class="stat-label">Tickes created</p>
+        </div> -->
+
+    </div>
+
   </div>
+
+  </div>
+  
+
 </section>
 
 <!--FootScripts-->
-<script>
-</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'js/profile.js' %}"></script>
 {% endblock main %}

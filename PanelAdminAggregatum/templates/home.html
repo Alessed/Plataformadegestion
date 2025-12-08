@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% load static %}
+{% load i18n %}
 {% block main %}
 <section>
   <link rel="stylesheet" href="{% static 'css/home.css' %}">
-  <h2>Project Manager</h2>
+  <h2>{% trans "Project Manager" %}</h2>
   <div class="container mt-4">
     
     <div class="row mb-4">
@@ -65,7 +66,7 @@
       </div>
       
       <!-- Aplicación 4: Notificaciones -->
-      <div class="col-md-6 col-lg-4 mb-4">
+      <!-- <div class="col-md-6 col-lg-4 mb-4">
         <a href={% url 'notifications_home' %} class="app-link">
           <div class="card app-card">
             <div class="card-body">
@@ -77,7 +78,7 @@
             </div>
           </div>
         </a>
-      </div>
+      </div> -->
 
       <!-- Aplicación 5: Equipos -->
       {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}

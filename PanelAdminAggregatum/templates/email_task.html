@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #eef3f7;
+            font-family: Arial, sans-serif;
+        }
+
+        .wrapper {
+            width: 100%;
+            padding: 40px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .email-card {
+            width: 100%;
+            max-width: 650px;
+            background: #ffffff;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, #2bb673, #1a73e8);
+            padding: 35px 25px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .header img {
+            width: 70px;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: bold;
+        }
+
+        .badge {
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.25);
+            padding: 6px 15px;
+            border-radius: 40px;
+            font-weight: bold;
+        }
+
+        /* BODY CONTENT */
+        .content {
+            padding: 30px 40px;
+            color: #444;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #2bb673;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+            font-size: 14px;
+        }
+
+        .info-table th {
+            background: #2bb673;
+            color: white;
+            padding: 10px;
+            border: none;
+            text-align: left;
+        }
+
+        .info-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e1e7ee;
+        }
+
+        /* BOTÓN */
+        .btn-container {
+            text-align: center;
+            padding: 35px 0 15px;
+        }
+
+        .btn {
+            background: #2bb673;
+            color: white;                /* TEXTO BLANCO */
+            padding: 14px 34px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: none;
+
+            /* Sombra corregida */
+            /* box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); */
+
+            display: inline-block;
+        }
+
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            padding: 18px;
+            font-size: 12px;
+            color: #777;
+            background: #f4f7fa;
+            border-top: 1px solid #e0e6ec;
+        }
+
+        .footer strong {
+            color: #1a73e8;
+        }
+        
+    </style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+    <div class="email-card">
+
+        <!-- HEADER -->
+        <div class="header">
+            <!-- <img src="LOGO_URL" alt="Logo"> -->
+            <h1>Nueva Tarea Asignada</h1>
+            <div class="badge">Notificación del Sistema</div>
+        </div>
+
+        <!-- CONTENT -->
+        <div class="content">
+
+            <p style="font-size: 15px;">
+                Se te ha asignado una nueva tarea:
+            </p>
+
+            <div class="section-title">📝 Información de la tarea</div>
+            
+            <table class="info-table">
+                <tr>
+                    <th>Título</th>
+                </tr>
+                <tr>
+                    <td>{{ title }}</td>
+                </tr>
+
+                <tr>
+                    <th>Proyecto</th>
+                </tr>
+                <tr>
+                    <td>{{ project }}</td>
+                </tr>
+
+                <tr>
+                    <th>Prioridad</th>
+                </tr>
+                <tr>
+                    <td style="font-weight: bold; color: {{ priority_color }};">
+                        {{ priority }}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Status</th>
+                </tr>
+                <tr>
+                    <td style="font-weight: bold; color: {{ status_color }};">
+                        {{ status }}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Descripción</th>
+                </tr>
+                <tr>
+                    <td>{{ description }}</td>
+                </tr>
+
+                <tr>
+                    <th>Fecha de inicio</th>
+                </tr>
+                <tr>
+                    <td>{{ start_date }}</td>
+                </tr>
+
+                <tr>
+                    <th>Fecha fin</th>
+                </tr>
+                <tr>
+                    <td>{{ end_date }}</td>
+                </tr>
+
+            </table>
+
+            <!-- BOTÓN -->
+            <div class="btn-container">
+                <a style="color: white" href="http://aggregatum.com/Page/Sitio_Aggregatum/inicio.php" class="btn">Ver Tarea</a>
+            </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <p>Kind regards,<br><strong>AGGREGATUM</strong></p>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -56,16 +56,31 @@
                         <span class="text nav-text">Tickets</span>
                     </a>
                 </li>
-                <li class="nav-link {% if request.resolver_match.url_name == 'notifications_home' %}active{% endif %}">
+                <!-- <li class="nav-link {% if request.resolver_match.url_name == 'notifications_home' %}active{% endif %}">
                     <a href="{% url 'notifications_home' %}">
                         <i class='bx bx-bell icon'></i>
                         <span class="text nav-text">Notifications</span>
                     </a>
-                </li>
+                </li> -->
             </ul>
         </div> <!-- Menu Bar -->
 
         <div class="bottom-content">
+            <li class="nav-link language-switch">
+                <form action="{% url 'set_language' %}" method="post" class="lang-form">
+                    {% csrf_token %}
+                    <i class='bx bx-globe icon'></i>
+
+                    <select name="language" onchange="this.form.submit()" class="lang-select">
+                        <option value="en" {% if LANGUAGE_CODE == 'en' %}selected{% endif %}>EN</option>
+                        <option value="es" {% if LANGUAGE_CODE == 'es' %}selected{% endif %}>ES</option>
+                    </select>
+
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                </form>
+            </li>
+
+
             <li class="nav-link">
                 <a href="#" onclick="document.getElementById('logout-form').submit(); return false;" class="nav-link-a">
                     <i class='bx bx-log-out icon'></i>

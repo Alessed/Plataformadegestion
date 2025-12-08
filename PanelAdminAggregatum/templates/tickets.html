@@ -92,11 +92,11 @@
       </div>
 
       <!-- Detalle del ticket (lado derecho) -->
-      <div class="ticket-detail">
+      <div class="ticket-detail" data-ticket-id="{{ ticket_list.0.id }}">
         {% if ticket_list %}
         <!-- Si hay tickets, mostrar el primero por defecto -->
         <div class="ticket-detail-header">
-          <h3>{{ ticket_list.0.title }}</h3>
+          <h3>{{ ticket_list.0.id }} - {{ ticket_list.0.title }}</h3>
           {% if group_name != 'Other Companies' %}
           <div class="ticket-actions">
             <button class="ticket-action-btn"><i class='bx bx-edit'></i></button>
@@ -178,6 +178,10 @@
     ticketDetailsBase: "{% url 'get_ticket_details' ticket_id=1 %}".replace('1/', ''), // URL base sin ID ni trailing slash
   };
 </script>
+<script>
+    window.csrfToken = "{{ csrf_token }}";
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script src="{% static 'js/tickets.js' %}"></script>
 {% endblock main %}
