@@ -23,6 +23,9 @@ class TicketAdmin(admin.ModelAdmin):
         ('Assign', {
             'fields': ('project', 'assigned_to'),
         }),
+        ('Documentation', {
+            'fields': ('doc_link',),
+        }),
     )
     
     def get_assigned_users(self, obj):

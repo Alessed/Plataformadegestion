@@ -29,7 +29,7 @@ class TaskAdmin(admin.ModelAdmin):
 
     fieldsets = ( # Define the fields to show in the form
         ('Main Information', {
-            'fields': ('title', 'description', 'priority', 'status'),
+            'fields': ('title', 'description', 'priority', 'status', 'estimated_hours', 'real_hours'),
         }),
         ('Dates', {
             'fields': ('created_at', 'start_date', 'estimated_end_date', 'end_date', 'last_updated'),
@@ -37,6 +37,9 @@ class TaskAdmin(admin.ModelAdmin):
         }),
         ('Assign', {
             'fields': ('project', 'assigned_to'),
+        }),
+        ('Documentation', {
+            'fields': ('doc_link',),
         }),
     )
 

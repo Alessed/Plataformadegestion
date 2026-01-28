@@ -19,15 +19,66 @@
         <div class="form-row">
           <div class="form-group">
             <label for="name">Project Name</label>
-            <input type="text" id="name" name="name" required maxlength="64" placeholder="Enter project name (64 characters max.)" value="{{ name }}">
+            <input type="text" id="name" name="name" required maxlength="64" placeholder="Enter project name (64 characters max.)" value="{{ name }}" readonly class="input-readonly">
           </div>
           
           <div class="form-group">
             <label for="customer">Customer</label>
-            <input type="text" id="customer" name="customer" required maxlength="64" placeholder="Enter customer name" value="{{ customer }}">
+            <input type="text" id="customer" name="customer" required maxlength="64" placeholder="Enter customer name" value="{{ customer.name }}" readonly class="input-readonly">
+          </div>
+
+          <div class="form-group">
+            <label for="project_type">Project Type</label>
+            <select id="project_type" name="project_type" required>
+              {% for value, label in project_types %}
+                <option value="{{ value }}"
+                  {% if value == project_type %}selected{% endif %}>
+                  {{ label }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+                <label>Customers</label>
+
+                <!-- Customers ya seleccionados -->
+                <div class="selected-customers" id="selectedCustomers">
+                  {% for customer in sub_customers %}
+                    <div class="user-chip" data-customer-id="{{ customer.id }}">
+                      {{ customer.name }}
+                      <span class="remove-chip">&times;</span>
+                      <input type="hidden" name="sub_customers" value="{{ customer.id }}">
+                    </div>
+                  {% empty %}
+                    <span class="empty-text">No sub-customers selected</span>
+                  {% endfor %}
+                </div>
+
+                <!-- Buscador -->
+                <input type="text" id="customer-search" placeholder="Search customer...">
+
+                <!-- Lista seleccionable -->
+                <div class="user-list" id="customerList">
+                  {% for customer in available_customers %}
+                    <label class="customer-item" data-name="{{ customer.name|lower }}">
+                      <input type="checkbox"
+                            value="{{ customer.id }}"
+                            {% if customer in sub_customers %}checked{% endif %}>
+                      <span>{{ customer.name }}</span>
+                    </label>
+                  {% empty %}
+                    <span class="empty-text">No customers available</span>
+                  {% endfor %}
+                </div>
+
+
           </div>
         </div>
-        
+
         <div class="form-row">
           <div class="form-group full-width">
             <label for="description">Description</label>
@@ -118,6 +169,17 @@
               </select>
               <i class='bx bx-chevron-down'></i>
             </div>
+          </div>
+          <div class="form-group">
+            <label for="ef_link">Google Drive link for Document</label>
+            {% if doc_link %}
+              <input type="url" id="ef_link" name="ef_link"
+                  placeholder="https://drive.google.com/..." value="{{ doc_link }}">
+            {% endif %}
+            {% if not doc_link %}
+            <input type="url" id="ef_link" name="ef_link"
+                  placeholder="https://drive.google.com/...">
+            {% endif %}
           </div>
         </div>
         

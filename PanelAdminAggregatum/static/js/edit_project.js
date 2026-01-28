@@ -1,4 +1,69 @@
 document.addEventListener("DOMContentLoaded", function () {
+// ============================================================
+// === SUB-CUSTOMERS (CHIPS)
+// ============================================================
+
+const selectedCustomers = document.getElementById("selectedCustomers");
+const customerList = document.getElementById("customerList");
+const customerSearch = document.getElementById("customer-search");
+
+// Crear chip al marcar checkbox
+if (customerList) {
+  customerList.addEventListener("change", (e) => {
+    if (e.target.tagName !== "INPUT") return;
+
+    const checkbox = e.target;
+    const customerId = checkbox.value;
+    const customerName = checkbox.parentElement.querySelector("span").textContent;
+
+    if (checkbox.checked) {
+      // Evitar duplicados
+      if (selectedCustomers.querySelector(`[data-customer-id="${customerId}"]`)) return;
+
+      const chip = document.createElement("div");
+      chip.className = "user-chip";
+      chip.dataset.customerId = customerId;
+      chip.innerHTML = `
+        ${customerName}
+        <span class="remove-chip">&times;</span>
+        <input type="hidden" name="sub_customers" value="${customerId}">
+      `;
+      selectedCustomers.appendChild(chip);
+    } else {
+      const chip = selectedCustomers.querySelector(`[data-customer-id="${customerId}"]`);
+      if (chip) chip.remove();
+    }
+  });
+}
+
+// Eliminar chip manualmente
+if (selectedCustomers) {
+  selectedCustomers.addEventListener("click", (e) => {
+    if (!e.target.classList.contains("remove-chip")) return;
+
+    const chip = e.target.closest(".user-chip");
+    const customerId = chip.dataset.customerId;
+
+    // Desmarcar checkbox correspondiente
+    const checkbox = customerList.querySelector(`input[value="${customerId}"]`);
+    if (checkbox) checkbox.checked = false;
+
+    chip.remove();
+  });
+}
+
+// Buscador
+if (customerSearch) {
+  customerSearch.addEventListener("input", (e) => {
+    const text = e.target.value.toLowerCase();
+
+    customerList.querySelectorAll(".customer-item").forEach(item => {
+      const name = item.dataset.name;
+      item.style.display = name.includes(text) ? "flex" : "none";
+    });
+  });
+}
+
   // Variables
   const addUserBtn = document.getElementById("addUserBtn");
   const assignedUsersList = document.getElementById("assignedUsersList");

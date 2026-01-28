@@ -772,6 +772,19 @@
   z-index: 11;
   animation: spin 1s linear infinite;
 }
+.doc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    background-color: var(--body-color);
+    color: var(--text-color);
+    font-weight: 500;
+    text-decoration: none;
+    transition: var(--tran-03);
+    border: 1px solid var(--primary-color-light);
+}
 
 @keyframes spin {
   0% { transform: translate(-50%, -50%) rotate(0deg); }

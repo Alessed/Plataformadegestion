@@ -115,6 +115,20 @@
             </div>
           </div>
         </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ef_link">Google Drive link for Document</label>
+            {% if doc_link %}
+              <input type="url" id="ef_link" name="ef_link"
+                  placeholder="https://drive.google.com/..." value="{{ doc_link }}">
+            {% endif %}
+            {% if not doc_link %}
+            <input type="url" id="ef_link" name="ef_link"
+                  placeholder="https://drive.google.com/...">
+            {% endif %}
+          </div>
+        </div>
         
         <div class="form-actions">
           <button type="button" class="cancel-btn" onclick="window.location.href='{% url 'tasks_home' %}'">Cancel</button>

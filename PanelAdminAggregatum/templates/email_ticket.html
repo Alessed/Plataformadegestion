@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -199,7 +200,11 @@
                     <th>Fecha de termino</th>
                 </tr>
                 <tr>
-                    <td>{{ end_datetime }}</td>
+                    {% if end_datetime != "None" %}
+                        <td>{{ end_datetime }}</td>
+                    {% elif end_datetime == "None" %}
+                        <td> Sin especificar </td>
+                    {% endif %}
                 </tr>
 
                 <tr>
@@ -212,7 +217,7 @@
 
             <!-- BOTÓN -->
             <div class="btn-container">
-                <a style="color: white" href="http://aggregatum.com/Page/Sitio_Aggregatum/inicio.php" class="btn">Ver Ticket</a>
+                <a style="color: white" href="http://192.168.100.236:9000/tickets" class="btn">Ver Ticket</a>
             </div>
 
         </div>

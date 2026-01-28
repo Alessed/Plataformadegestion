@@ -28,6 +28,13 @@ class Ticket(models.Model):
     created_by = models.ForeignKey(User, verbose_name=_('Created By'), on_delete=models.CASCADE, related_name='created_tickets', default=None)
     assigned_to = models.ManyToManyField(User, verbose_name=_('Assigned To'), blank=True, related_name='assigned_tickets')
 
+
+    doc_link = models.URLField(
+        _('Documentation'),
+        blank=True,
+        null=True,
+        help_text=_('Google Drive link for Document')
+    )
     class Meta:
         verbose_name = 'Ticket'
         verbose_name_plural = 'Tickets'

@@ -139,6 +139,7 @@ def home(request):
 def get_users_by_team(request):
     project_id = request.GET.get('project_id')
     users = []
+    customers = []
     
     if project_id:
         try:
@@ -148,12 +149,28 @@ def get_users_by_team(request):
 
             # Obtener los usuarios del equipo
             users = list(User.objects.filter(teams=team).values('id', 'first_name', 'last_name'))
+            
+            # # Customer principal
+            # customers.append({
+            #     'id': project.customer.id,
+            #     'name': project.customer.name
+            # })
+
+            # Sub customers
+            for sub in project.sub_customers.all():
+                customers.append({
+                    'id': sub.id,
+                    'name': sub.name
+                })
 
         except Project.DoesNotExist:
 
             pass
     
-    return JsonResponse({'users': users})
+    return JsonResponse({
+        'users': users,
+        'customers': customers
+    })
 
 @require_http_methods(["GET"])
 @login_required
@@ -308,6 +325,7 @@ def task_details(request, task_id):
             'status': task.status,
             'project': task.project,
             'assigned_to': task.assigned_to,
+            'doc_link': task.doc_link,
         }    
         return render(request, 'task_details.html', context)
     except Exception as e:
@@ -386,6 +404,7 @@ def edit_task(request, task_id):
             'projects': projects_list,
             'statuses': status_list,
             'priorities': priority_list,
+            'doc_link': task.doc_link,
         }    
 
         return render(request, 'edit_task.html', context)
@@ -410,6 +429,8 @@ def update_task(request, task_id):
         status_id = request.POST.get('status')
         priority_id = request.POST.get('priority')
         assigned_to = request.POST.getlist('assigned_to')
+        doc_link = request.POST.get('ef_link')
+        print(doc_link)
         
         # Obtener objeto de la tarea a editar
         task = get_object_or_404(Task, id=task_id)
@@ -421,6 +442,7 @@ def update_task(request, task_id):
         task.status_id = status_id
         task.priority_id = priority_id
         task.assigned_to.set(assigned_to)
+        task.doc_link = doc_link
 
         if status_id == '9':  # Si el estado es "Completed"
             nowDate = timezone.now().date()
