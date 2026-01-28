@@ -45,6 +45,22 @@
                 <span>{{ priority|capfirst }}</span>
               </div>
             </div>
+
+            <div class="info-section">
+              <h4>Google Drive link for Document</h4>
+                <div class="docs-container">
+                  {% if doc_link %}
+                    <a href="{{ doc_link }}" target="_blank" class="doc-badge">
+                      <i class='bx bx-file'></i>
+                      <span>DOCUMENTS</span>
+                    </a>
+                  {% endif %}
+                </div>
+
+                {% if not doc_link %}
+                  <p class="no-assigned">No documentation linked</p>
+                {% endif %}
+            </div>
           </div>
           
           <div class="task-info-column">

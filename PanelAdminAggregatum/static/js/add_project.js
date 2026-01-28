@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const endDateInput = document.getElementById('end_date');
     const startDateInput = document.getElementById('start_date');
     const addProjectForm = document.getElementById('addProjectForm');
+    const estimated_duration = document.getElementById('estimated_duration');
     
     // Actualizar fecha mínima de fin cuando cambia la fecha de inicio
     startDateInput.addEventListener('change', function() {
@@ -127,6 +128,27 @@ document.addEventListener('DOMContentLoaded', function() {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         return emailRegex.test(email);
     }
+    const customerSelect = document.getElementById('customer');
+    const subCustomerItems = document.querySelectorAll('.customer-item');
+
+    customerSelect.addEventListener('change', function () {
+        const selectedCustomerId = this.value;
+
+        subCustomerItems.forEach(item => {
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            const itemCustomerId = item.dataset.customerId;
+
+            if (itemCustomerId === selectedCustomerId) {
+                // Ocultar y desmarcar
+                item.style.display = 'none';
+                checkbox.checked = false;
+                checkbox.disabled = true;
+            } else {
+                item.style.display = 'flex';
+                checkbox.disabled = false;
+            }
+        });
+    });
 });
 
 async function getTeamUsers(teamId) {

@@ -220,7 +220,8 @@ def get_ticket_details(request, ticket_id):
             'created_by': created_by,
             'end_datetime': ticket.end_datetime.strftime('%B %d, %Y, %I:%M %p').replace('AM', 'a.m.').replace('PM', 'p.m.') if ticket.end_datetime else None,
             'assigned_to': members_assigned,
-            'project': ticket.project.name
+            'project': ticket.project.name,
+            'doc_link': ticket.doc_link,
         }
         
         return JsonResponse(ticket_data)
@@ -350,6 +351,7 @@ def create_ticket(request):
                 assigned_emails = [u.email for u in assigned_users if u.email]
 
                 # Agregar correos a la lista de notificaciones
+                # notification_users.append('agarcia@aggregatum.com')
                 notification_users.extend(assigned_emails)
 
                 # Determinar color según prioridad

@@ -110,6 +110,7 @@
 }
 
 .form-group input[type="text"],
+.form-group input[type="url"],
 .form-group input[type="date"],
 .form-group textarea,
 .form-group select {

@@ -1,5 +1,5 @@
-from django.shortcuts import render
-from .models import Project, Status
+from django.shortcuts import render,redirect
+from .models import Project, Status, Customer
 from teams.models import Team
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
@@ -11,7 +11,25 @@ from django.utils import timezone
 from django.template.loader import render_to_string
 from django.core.mail import send_mail, EmailMessage
 from django.conf import settings
+from django.http import Http404
+from django.db.models import Q
+from django.contrib import messages
+from datetime import timedelta
 
+
+def parse_duration(value):
+    """
+    Convierte 'HH:MM:SS' a timedelta
+    """
+    if not value:
+        return timedelta()
+
+    try:
+        h, m, s = map(int, value.split(':'))
+        return timedelta(hours=h, minutes=m, seconds=s)
+    except ValueError:
+        return None
+    
 @require_http_methods(["GET"])
 @login_required
 @group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
@@ -48,16 +66,17 @@ def home(request):
             data = []
             for p in projects:
                 team_id = p['team']
+                customer =  p['customer__name']
                 progress = get_progress(p['id'])
                 members = []
 
                 if include_members:
                     members = Team.objects.filter(id=team_id).values_list('members__username', 'members__first_name', 'members__last_name')
-
+                
                 project_info = {
                     'id': p['id'],
                     'name': p['name'],
-                    'customer': p['customer'],
+                    'customer': customer,
                     'team': team_id,
                     'status': status_dict.get(p['status']),
                     'start_date': p['start_date'],
@@ -81,9 +100,8 @@ def home(request):
             closure_projects = Project.objects.filter(status=4).count()
 
             projects = Project.objects.select_related('status', 'team').values(
-                        'id', 'name', 'customer', 'team', 'status', 'start_date'
+                        'id', 'name', 'customer__name', 'team', 'status', 'start_date'
                     ).order_by('status_id')
-            
             project_list = get_project_data(projects, include_members=True, group_name='Panel Administrator')
             projects_count = {
                 'all_projects': all_projects,
@@ -107,13 +125,14 @@ def home(request):
                 teams = Team.objects.filter(members=user)
                 if teams.exists():
                     projects = Project.objects.filter(team__in=teams, active=True).values(
-                        'id', 'name', 'customer', 'team', 'status', 'start_date'
+                        'id', 'name', 'customer__name', 'team', 'status', 'start_date'
                     ).order_by('status_id')
+                    print(projects)
                     project_list = get_project_data(projects, include_members=True, group_name='Aggregatum Internal')
 
             elif 'Other Companies' in groups:
                 projects = Project.objects.filter(external_users=user, active=True).values(
-                    'id', 'name', 'customer', 'team', 'status', 'start_date'
+                    'id', 'name', 'customer__name', 'team', 'status', 'start_date'
                 ).order_by('status_id')
                 if projects.exists():
                     project_list = get_project_data(projects, include_members=True, group_name='Other Companies')
@@ -141,13 +160,18 @@ def add_project(request):
         else:
             actual_user = request.user
             if actual_user.groups.filter(name='Panel Administrator').exists():
+                customer = Customer.objects.all()
                 teams = Team.objects.all()
+                project_types = Project._meta.get_field('project_type').choices
+                print(project_types)
                 statuses = Status.objects.filter(category='project').order_by('id')
                 external_users = User.objects.filter(groups__name='Other Companies', is_active=True).values('id', 'first_name', 'last_name').order_by('id')
                 context = {
                     'teams': teams,
+                    'customers': customer,
                     'statuses': statuses,
                     'external_users': external_users,
+                    'project_types':project_types,
                 }
                 
                 return render(request, 'add_project.html', context)
@@ -160,11 +184,25 @@ def add_project(request):
 def create_project(request):
     try:
         # Obtener datos del formulario
-        name = request.POST.get('name')
-        customer = request.POST.get('customer')
+        # name = request.POST.get('name')
+        customer_id = request.POST.get('customer')
+        print(customer_id)
+        customer = get_object_or_404(Customer, id=customer_id)
+        print(customer)
+        subcustomers = request.POST.getlist('subcustomers')
+        print(subcustomers)
+
         description = request.POST.get('description')
         start_date = request.POST.get('start_date')
-        
+        estimated_duration = request.POST.get("estimated_duration")
+        print(estimated_duration)
+        if estimated_duration:
+            estimated_duration = parse_duration(estimated_duration)
+        else:
+            estimated_duration = None
+        project_type = request.POST.get('project_type')
+        print(project_type)
+
         # Validar fecha de fin
         end_date = request.POST.get('end_date')
         if(end_date == ''):
@@ -178,24 +216,29 @@ def create_project(request):
         # Obtener instancias de equipo y estado si existen
         assigned_team = get_object_or_404(Team, id=team_id) if team_id else None
         status = get_object_or_404(Status, id=status_id) if status_id else None
-        
+        print("Antes del project create")
         project = Project.objects.create(
-            name=name,
+            name="",
             description=description,
+            project_type=project_type,
             customer=customer,
+            estimated_hours=estimated_duration,
             start_date=start_date,
             end_date=end_date,
             team=assigned_team,
             status=status,
             active=active
         )        
-        
+    
+        print("Despues del project create")
         if project and project.id:
             if external_users:
                 project.external_users.set(external_users)
+            if subcustomers:
+                project.sub_customers.set(subcustomers)
             
             notification_users = []
-
+            
             if assigned_team:
                 team_members = assigned_team.members.all()  # <-- Aquí vienen los usuarios
                 team_emails = [u.email for u in team_members if u.email]
@@ -204,7 +247,7 @@ def create_project(request):
             # notification_users.append('agarcia@aggregatum.com')
             # Datos de ejemplo que pueden venir de una base de datos o formularios
             data = {
-                    'name': name,
+                    'name': project.name,
                     'description': description,
                     'customer': customer,
                     'start_date': start_date,
@@ -212,6 +255,7 @@ def create_project(request):
                     'team': assigned_team,
                     'status':status,
                     'active':active,
+                    'id':project.id,
                 }
 
             # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
@@ -245,29 +289,45 @@ def create_project(request):
 @login_required
 @group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
 def project_details(request, project_id):
+
+    user = request.user
+
+    # Si es administrador, puede ver todo
     try:
-        context = {}
-        # Obtenemos el grupo del usuario actual
-        user_group = request.user.groups.all()
-        # Obtener el proyecto por ID
-        project  = get_object_or_404(Project, id=project_id)
-        context = {
-            'id': project.id,
-            'name': project.name,
-            'customer': project.customer,
-            'status': project.status.status,
-            'active': project.active,
-            'start_date': project.start_date,
-            'end_date': project.end_date,
-            'created_at': project.created_at,
-            'description': project.description,
-            'team': project.team.name,
-            'external_users': project.external_users.all(),
-            'groups': user_group,
-        }
-        return render(request, 'project_details.html', context)
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        if user.groups.filter(name='Panel Administrator').exists():
+            project = Project.objects.get(id=project_id)
+        else:
+            project = Project.objects.get(
+                Q(team__members=user) |
+                Q(external_users=user),
+                id=project_id
+            )
+
+    except Project.DoesNotExist:
+        messages.warning(
+            request,
+            "No tienes permiso para ver ese proyecto o no existe."
+        )
+        return redirect('projects_home')  # o 'home'
+    print(project.customer)
+    context = {
+        'id': project.id,
+        'name': project.name,
+        'customer': project.customer,
+        'status': project.status.status,
+        'active': project.active,
+        'start_date': project.start_date,
+        'end_date': project.end_date,
+        'created_at': project.created_at,
+        'description': project.description,
+        'team': project.team.name,
+        'external_users': project.external_users.all(),
+        'groups': user.groups.all(),
+        'doc_link': project.doc_link,
+        'estimated_hours':project.estimated_hours_hms(),
+    }
+
+    return render(request, 'project_details.html', context)
     
 @require_http_methods(["DELETE"])
 @login_required
@@ -304,7 +364,14 @@ def edit_project(request, project_id):
         context = {}
         # Obtener el proyecto por ID
         project  = get_object_or_404(Project, id=project_id)
-        
+        # Subcustomers ya asignados
+        selected_subcustomers = project.sub_customers.all()
+
+        # Customers disponibles (excluye customer principal y subcustomers ya asignados)
+        available_customers = Customer.objects.exclude(
+            Q(id=project.customer.id) 
+            # Q(id__in=selected_subcustomers.values_list('id', flat=True))
+        )
         # Obtener equipos, estados y usuarios externos
         teams = Team.objects.all()
         statuses = Status.objects.filter(category='project').order_by('id')
@@ -314,6 +381,8 @@ def edit_project(request, project_id):
             'id': project.id,
             'name': project.name,
             'customer': project.customer,
+            'sub_customers': selected_subcustomers,              # seleccionados
+            'available_customers': available_customers,          # lista limpia
             'status': project.status,
             'active': project.active,
             'start_date': project.start_date,
@@ -325,6 +394,9 @@ def edit_project(request, project_id):
             'teams': teams,
             'statuses': statuses,
             'users': external_users,
+            'doc_link': project.doc_link,
+            'project_type': project.project_type,              # valor actual
+            'project_types': project.PROJECT_CHOICES,             # choices
         }
             
         return render(request, 'edit_project.html', context)
@@ -346,6 +418,9 @@ def update_project(request, project_id):
         # Obtener datos del formulario
         name = request.POST.get('name')
         customer = request.POST.get('customer')
+        # customer_id = request.POST.get('customer')
+        # customer = get_object_or_404(Customer, id=customer_id) if customer_id else None
+
         description = request.POST.get('description')
         start_date = request.POST.get('start_date')
         end_date = request.POST.get('end_date')
@@ -353,10 +428,12 @@ def update_project(request, project_id):
         team_id = request.POST.get('team')
         active = request.POST.get('active')
         external_users = request.POST.getlist('external_users')
+        doc_link = request.POST.get('ef_link')
+        sub_customers_ids = request.POST.getlist('sub_customers')
         
         # Actualizar los campos del proyecto
         project.name = name
-        project.customer = customer
+        # project.customer = customer
         project.description = description
         project.start_date = start_date
         project.end_date = end_date if end_date else None
@@ -364,6 +441,8 @@ def update_project(request, project_id):
         project.team = get_object_or_404(Team, id=team_id) if team_id else None
         project.active = active
         project.external_users.set(external_users)
+        project.doc_link = doc_link
+        project.sub_customers.set(sub_customers_ids)
         
         if((status_id == '4' and not end_date) or (status_id == '5' and not end_date)): # Closed or Archived
             print("Si entre xd")

@@ -139,6 +139,17 @@
             <div class="info-label">Deadline:</div>
             <div class="info-value">{% if ticket_list.0.end_datetime %}{{ ticket_list.0.end_datetime }}{% else %}Not defined{% endif %}</div>
           </div>
+          <div class="info-row">
+            <div class="info-label">Google Drive link for Document:</div>
+            <div class="info-value">
+              <a href="{{ doc_link }}" target="_blank" class="doc-badge">
+                      <i class='bx bx-file'></i>
+                      <span>DOCUMENTS</span>
+              </a>
+            </div>
+                    
+            <!-- <div class="info-value">{% if ticket_list.0.end_datetime %}{{ ticket_list.0.end_datetime }}{% else %}Not defined{% endif %}</div> -->
+          </div>
         </div>
 
         <div class="ticket-detail-content">

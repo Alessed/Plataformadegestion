@@ -39,6 +39,15 @@ class Task(models.Model):
     status = models.ForeignKey(Status, verbose_name=_('Status'), on_delete=models.CASCADE)
     project = models.ForeignKey(Project, verbose_name=_('Project'), on_delete=models.CASCADE)
     assigned_to = models.ManyToManyField(User, verbose_name=_('Assigned To'), blank=True)
+    estimated_hours = models.DurationField(_('Estimated Duration'),null=True,blank=True,help_text=_('Estimated task duration'))
+    real_hours = models.DurationField(_('Real Duration'),null=True,blank=True,help_text=_('Real task duration'))
+
+    doc_link = models.URLField(
+        _('Documentation'),
+        blank=True,
+        null=True,
+        help_text=_('Google Drive link for Document')
+    )
 
     class Meta:
         verbose_name = 'Task'
@@ -60,4 +69,45 @@ class Task(models.Model):
         # Validating if estimated_end_date is before end_date
         if self.end_date and self.estimated_end_date > self.end_date:
             raise ValidationError({'estimated_end_date': _('Estimated end date cannot be later than end date.')})
-        
+    
+    def estimated_hours_hms(self):
+        if not self.estimated_hours:
+            return "00:00:00"
+
+        total_seconds = int(self.estimated_hours.total_seconds())
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        seconds = total_seconds % 60
+
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+
+
+class TaskExecution(models.Model):
+    task = models.ForeignKey(
+        Task,
+        related_name='executions',
+        on_delete=models.CASCADE
+    )
+
+    start_date = models.DateTimeField(_('Start Date'))
+    end_date = models.DateTimeField(_('End Date'), blank=True, null=True)
+
+    description = models.TextField(_('Work Description'), blank=True)
+    performed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='task_executions'
+    )
+
+    status = models.ForeignKey(Status, on_delete=models.CASCADE)
+    reopened = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-start_date']
+
+    def __str__(self):
+        return f'{self.task.title} - {self.start_date.date()}'
