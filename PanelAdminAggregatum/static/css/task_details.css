@@ -354,6 +354,39 @@
     transform: none;
 }
 
+
+/* Documentation */
+.docs-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.doc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    background-color: var(--body-color);
+    color: var(--text-color);
+    font-weight: 500;
+    text-decoration: none;
+    transition: var(--tran-03);
+    border: 1px solid var(--primary-color-light);
+}
+
+.doc-badge i {
+    font-size: 1.1rem;
+    color: var(--primary-color);
+}
+
+.doc-badge:hover {
+    background-color: var(--primary-color-light);
+    transform: translateY(-2px);
+}
+
+
 /* Responsive */
 @media (max-width: 1024px) {
     .tasks-container {

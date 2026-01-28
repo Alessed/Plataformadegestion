@@ -134,7 +134,22 @@ async function getUsers(projectId) {
             option.textContent = `${user.first_name} ${user.last_name}`;
             assignedToSelect.appendChild(option);
         });
+         /* =======================
+           CUSTOMERS
+        ======================= */
+        const customerSelect = document.getElementById('customer');
+
+        // Reset customers
+        customerSelect.innerHTML =
+            '<option value="" disabled selected>Select customer</option>';
+
+        data.customers.forEach(customer => {
+            const option = document.createElement('option');
+            option.value = customer.id;
+            option.textContent = customer.name;
+            customerSelect.appendChild(option);
+        });
     } catch (error) {
-        console.error('Error al obtener usuarios:', error);
+        console.error('Error al obtener usuarios y customers:', error);
     }
 }

@@ -21,7 +21,7 @@
             <div class="project-meta">
               <div class="customer-badge">
                 <i class='bx bx-building'></i>
-                <span>{{ customer }}</span>
+                <span>{{ customer.name }}</span>
               </div>
               <div class="project-status {{ status|lower }}">{{ status }}</div>
               <div class="active-indicator {% if active %}active{% else %}inactive{% endif %}">
@@ -54,6 +54,22 @@
                   <span>{% if active %}Active{% else %}Inactive{% endif %}</span>
                 </div>
               </div>
+
+              <div class="info-section">
+              <h4>Google Drive link for Document</h4>
+                <div class="docs-container">
+                  {% if doc_link %}
+                    <a href="{{ doc_link }}" target="_blank" class="doc-badge">
+                      <i class='bx bx-file'></i>
+                      <span>DOCUMENTS</span>
+                    </a>
+                  {% endif %}
+                </div>
+
+                {% if not doc_link %}
+                  <p class="no-assigned">No documentation linked</p>
+                {% endif %}
+            </div>
             </div>
             
             <div class="task-info-column">
@@ -81,6 +97,14 @@
                     <div class="date-details">
                       <span class="date-label">Created</span>
                       <span class="date-value">{{ created_at }}</span>
+                    </div>
+                  </div>
+
+                  <div class="date-item">
+                    <i class='bx  bx-hourglass'></i> 
+                    <div class="date-details">
+                      <span class="date-label">Estimated hours</span>
+                      <span class="date-value">{{estimated_hours}} (HH:MM:SS)</span>
                     </div>
                   </div>
                 </div>

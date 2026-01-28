@@ -17,17 +17,83 @@
         {% csrf_token %}
         
         <div class="form-row">
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label for="name">Name</label>
             <input type="text" id="name" name="name" required maxlength="64" placeholder="Enter project name (64 characters max.)">
-          </div>
+          </div> -->
           
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label for="customer">Customer</label>
             <input type="text" id="customer" name="customer" required maxlength="64" placeholder="Enter customer name (64 characters max.)">
+          </div> -->
+
+          <div class="form-group">
+            <label for="customer">Customer</label>
+            <div class="select-wrapper">
+              <select id="customer" name="customer" required>
+                <option value="" disabled selected>Select customer</option>
+                {% for customer in customers %}
+                  <option value="{{ customer.id }}">{{ customer.name }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="customer">Project Type</label>
+            <select name="project_type">
+              {% for value, label in project_types %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="estimated_duration">Estimated Hours</label>
+            <div class="input-with-icon">
+                        <i class='bx bx-time'></i>
+                        <input type="text" id="estimated_duration" name="estimated_duration" 
+                              placeholder="HH:MM:SS">
+            </div>
+          </div>
+          <!-- <div class="form-group">
+            <label for="estimated_hours">Estimated Duration</label>
+            <input
+              type="number"
+              id="estimated_hours"
+              name="estimated_hours"
+              step="0.25"
+              min="0"
+              placeholder="Example: 1.50 = 1 hour 30 minutes"
+            >
+          </div> -->
+
+          
+
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+            <label for="subcustomer">Subcustomers</label>
+            <input type="text" id="customer-search" placeholder="Search customer...">
+            <div class="customer-list">
+                    {% for customer in customers %}
+                    <label class="customer-item" data-customer-id="{{ customer.id }}">
+                        <input type="checkbox" name="subcustomers" value="{{ customer.id }}">
+                        <span>{{ customer.name }}</span>
+                    </label>
+                    {% endfor %}
+
+            </div>
+            <!-- <div class="select-wrapper">
+              <select id="subcustomer" name="customer" required>
+                <option value="" disabled selected>Select customer</option>
+                {% for customer in customers %}
+                  <option value="{{ customer.id }}">{{ customer.name }}</option>
+                {% endfor %}
+              </select>
+              <i class='bx bx-chevron-down'></i>
+            </div> -->
           </div>
         </div>
-        
         <div class="form-row">
           <div class="form-group full-width">
             <label for="description">Description (optional)</label>
