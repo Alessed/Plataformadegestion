@@ -54,62 +54,68 @@
       </div>
     </div>
 
-    <!-- Timeline de tareas -->
-    <div class="tasks-timeline">
-      <h3>Timeline</h3>
-      <div class="timeline-container">
-       {% for task in task_list %}
-        <div class="timeline-item priority-{{task.priority}}"> 
-          <div class="timeline-point"></div>
-          <div class="timeline-content">
-            <div class="task-header">
-              <h4>{{task.title}}</h4> 
-              <div class="task-status {{task.status_class}}">{{task.status}}</div> 
+  <div class="tasks-timeline">
+  <h3>Timeline</h3>
+  
+  {% for project_name, tasks in grouped_tasks.items %}
+    <div class="project-group-separator">
+        <h4>
+            <i class='bx bx-folder-open'></i> {{ project_name }}
+            <span class="task-count-badge">{{ tasks|length }} Tasks</span>
+        </h4>
+    </div>
+
+    <div class="timeline-container">
+      {% for task in tasks %}
+      <div class="timeline-item priority-{{task.priority}}"> 
+        <div class="timeline-point"></div>
+        <div class="timeline-content">
+          <div class="task-header">
+            <h4 class="task-number">#{{ task.task_number|stringformat:"02d" }}</h4>
+            <div class="task-status {{task.status_class}}">{{task.status}}</div> 
+          </div>
+          
+          <div class="task-header-title">
+            <h5>{{task.title}}</h5>
+          </div> 
+
+          <div class="task-details">
+            <div class="task-customer">
+              <i class='bx bx-user'></i> {{ task.customer_name }}
             </div>
-            <div class="task-details">
-              <p>{{task.description}}</p>
-              <div class="task-meta">
-                <div class="meta-item">
-                  <i class='bx bx-calendar'></i>
-                  <span>{{task.start_date}}</span>
-                </div>
-                <div class="meta-item">
-                  <i class='bx bx-calendar-minus'></i>
-                  <span>{{task.estimated_end_date}}</span> 
-                </div>
-                <div class="meta-item">
-                  <i class='bx bx-calendar-check'></i>
-                  <span>{%if task.end_date %}{{task.end_date}}{%else%}No end date{%endif%}</span>
-                </div>
-                <div class="meta-item">
-                  <i class='bx bx-folder'></i>
-                  <span>{{task.project}}</span> 
-                </div>
+
+            <div class="task-meta">
+              <div class="meta-item"><i class='bx bx-calendar'></i><span>{{task.start_date}}</span></div>
+              <div class="meta-item"><i class='bx bx-calendar-minus'></i><span>{{task.estimated_end_date}}</span></div>
+              <div class="meta-item"><i class='bx bx-calendar-check'></i><span>{% if task.end_date %}{{task.end_date}}{% else %}No end date{% endif %}</span></div>
+            </div>
+
+            <div class="task-team">
+              <div class="team-label">Assigned:</div>
+              <div class="team-members">
+                {% for member in task.assigned_to %}
+                <div class="member-avatar" title="{{member.first_name }} {{member.last_name}}">{{member.username|capfirst|first}}</div>
+                {% endfor %}
               </div>
-              <div class="task-team">
-                <div class="team-label">Assigned to:</div>
-                <div class="team-members">
-                  {% for member in task.assigned_to %}
-                  <div class="member-avatar" title="{{member.first_name }} {{member.last_name}}">{{member.username|capfirst|first}}</div>
-                  {% endfor %}
-                </div>
-              </div>
-              <a href="{% url 'task_details' task.id %}" class="animated-btn">
-                <span>See details</span>
-                <i class='bx bx-right-arrow-alt'></i>
-            </a>
             </div>
           </div>
+          
+          <a href="{% url 'task_details' task.id %}" class="animated-btn">
+            <span>See details</span>
+            <i class='bx bx-right-arrow-alt'></i>
+          </a>
         </div>
-
-        {% empty %}
-        <div class="no-tasks">
-          <i class='bx bx-calendar-x'></i>
-          <p>No tasks found</p>
-        </div>
-        {% endfor %}
       </div>
+      {% endfor %}
     </div>
+  {% empty %}
+    <div class="no-tasks">
+      <i class='bx bx-calendar-x'></i>
+      <p>No tasks found</p>
+    </div>
+  {% endfor %}
+</div>
+</div>
 
   </div>
 </section>

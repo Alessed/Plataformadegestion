@@ -90,7 +90,7 @@
             <label for="end_datetime">End Date (optional)</label>
             <div class="input-with-icon">
               <i class='bx bx-calendar'></i>
-              <input type="datetime-local" id="end_datetime" name="end_datetime">
+              <input type="datetime-local" id="end_datetime" name="end_datetime" required>
             </div>
           </div>
           
@@ -98,8 +98,8 @@
             <label>Assigned To (optional)</label>
             <div class="assigned-users-container">
               <div class="select-wrapper">
-                <select id="assigned_user">
-                  <option value="" disabled selected>Select user</option>
+                <select id="assigned_user" name="assigned_to" required>
+                  <option value="" disabled selected >Select user</option>
                   {% for user in users %}
                     <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>
                   {% endfor %}
