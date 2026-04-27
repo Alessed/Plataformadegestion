@@ -5,12 +5,29 @@ document.addEventListener("DOMContentLoaded", function () {
   const assignedToSelect = document.getElementById("assigned_to");
   const startDateInput = document.getElementById("start_date");
   const estimatedEndDateInput = document.getElementById("estimated_end_date");
-  const editTaskForm = document.getElementById("editTaskForm");
   const projectSelect = document.getElementById("project");
+  const editTaskForm = document.getElementById("editTaskForm");
+  const durHoursInput = document.getElementById("dur_hours");
+  const durMinsInput = document.getElementById("dur_mins");
+  const hiddenDurationInput = document.getElementById("final_duration");
 
   // Precargar los usuarios al cargar la página si ya hay un proyecto seleccionado
   if (projectSelect.value) {
     getUsers(projectSelect.value);
+  }
+
+  function updateDuration() {
+    const hours = durHoursInput.value || "0";
+    const mins = durMinsInput.value || "00";
+    // Aseguramos el formato HH:MM:00
+    const formattedDuration = `${hours}:${mins}:00`;
+    hiddenDurationInput.value = formattedDuration;
+  }
+
+  // 2. ASIGNAR LOS EVENTOS
+  if (durHoursInput && durMinsInput) {
+    durHoursInput.addEventListener("input", updateDuration);
+    durMinsInput.addEventListener("input", updateDuration);
   }
 
   // Función para actualizar las restricciones de fecha
@@ -29,11 +46,11 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   updateEndDateConstraints();
-  
+
   // Establecer fecha mínima para los campos de fecha cuando se detecta un cambio en la fecha de inicio
-    startDateInput.addEventListener('input', function() {
-        updateEndDateConstraints();
-    });
+  startDateInput.addEventListener("input", function () {
+    updateEndDateConstraints();
+  });
 
   // Función para añadir usuarios seleccionados a la lista
   addUserBtn.addEventListener("click", function () {
@@ -43,7 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (selectedOption && selectedOption.value) {
       // Verificar si el usuario ya está en la lista
       const existingUser = document.querySelector(
-        `.assigned-user-item[data-user-id="${selectedOption.value}"]`
+        `.assigned-user-item[data-user-id="${selectedOption.value}"]`,
       );
       if (existingUser) return;
 
@@ -88,15 +105,33 @@ document.addEventListener("DOMContentLoaded", function () {
   editTaskForm.addEventListener("submit", async function (e) {
     e.preventDefault();
 
+    // Seleccionar el botón y guardar estado original
+    const submitBtn = this.querySelector(".submit-btn");
+    const originalText = submitBtn.innerHTML;
+
+    // Sincronización forzada de duración
+    updateDuration();
+
     // Validar fechas
     if (startDateInput.value > estimatedEndDateInput.value) {
       alert(
-        "La fecha de inicio no puede ser posterior a la fecha estimada de finalización."
+        "La fecha de inicio no puede ser posterior a la fecha estimada de finalización.",
       );
       return;
     }
 
+    // Bloquear botón y mostrar carga
+    submitBtn.disabled = true;
+    submitBtn.innerHTML =
+      "<i class='bx bx-loader-alt bx-spin'></i> Updating...";
+    submitBtn.style.opacity = "0.7";
+    submitBtn.style.cursor = "not-allowed";
+
     const formData = new FormData(this);
+
+    // Forzamos al formData a tener el valor actual de los inputs numéricos
+    formData.set("estimated_hours", hiddenDurationInput.value);
+
     const taskId = window.location.pathname.split("/").filter(Boolean).pop();
 
     try {
@@ -109,6 +144,12 @@ document.addEventListener("DOMContentLoaded", function () {
       });
 
       if (!response.ok) {
+        // REHABILITAR SI HAY ERROR DE VALIDACIÓN
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+        submitBtn.style.opacity = "1";
+        submitBtn.style.cursor = "pointer";
+
         if (response.status === 400) {
           const data = await response.json();
           await Swal.fire({
@@ -128,6 +169,12 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       window.location.href = "/tasks/";
     } catch (error) {
+      // REHABILITAR SI HAY ERROR DE RED
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalText;
+      submitBtn.style.opacity = "1";
+      submitBtn.style.cursor = "pointer";
+
       console.error("Error:", error);
       alert("Error de conexión. Intenta nuevamente.");
     }
@@ -139,7 +186,7 @@ async function getUsers(projectId) {
   try {
     // Realizar la petición al backend
     const response = await fetch(
-      `/tasks/get-users-by-team/?project_id=${projectId}`
+      `/tasks/get-users-by-team/?project_id=${projectId}`,
     );
     const data = await response.json();
 

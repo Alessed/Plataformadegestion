@@ -3,7 +3,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import User
 from projects.models import Project, Status
-
+from django.db import transaction
+from datetime import timedelta
 # Create your models here.
 
 # Priority model to define the priority of a task or ticket
@@ -31,16 +32,18 @@ class Task(models.Model):
     title = models.CharField(_('Title'), max_length=64)
     description = models.TextField(_('Description'), blank=True, null=True)
     created_at = models.DateTimeField(_('Created At'), auto_now_add=True)
-    start_date = models.DateField(_('Start Date'), null=False)
-    estimated_end_date = models.DateField(_('Estimated End Date'), null=False)
+    start_date = models.DateTimeField(_('Start Date'), null=False)
+    estimated_end_date = models.DateTimeField(_('Estimated End Date'), null=False)
     end_date = models.DateField(_('End Date'), blank=True, null=True)
     last_updated = models.DateTimeField(_('Last Updated'), auto_now=True)
     priority = models.ForeignKey(Priority, verbose_name=_('Priority'), on_delete=models.CASCADE)
     status = models.ForeignKey(Status, verbose_name=_('Status'), on_delete=models.CASCADE)
     project = models.ForeignKey(Project, verbose_name=_('Project'), on_delete=models.CASCADE)
-    assigned_to = models.ManyToManyField(User, verbose_name=_('Assigned To'), blank=True)
+    assigned_to = models.ManyToManyField(User, verbose_name=_('Assigned To'), blank=True)   
     estimated_hours = models.DurationField(_('Estimated Duration'),null=True,blank=True,help_text=_('Estimated task duration'))
+    base_hours = models.DurationField(_('Base Duration'),default=timedelta(0),help_text=_('Initial manually entered duration'))
     real_hours = models.DurationField(_('Real Duration'),null=True,blank=True,help_text=_('Real task duration'))
+    task_number = models.PositiveBigIntegerField(_('Task Number'), editable=False, null=True)
 
     doc_link = models.URLField(
         _('Documentation'),
@@ -50,9 +53,22 @@ class Task(models.Model):
     )
 
     class Meta:
+        unique_together = ['project', 'task_number']
         verbose_name = 'Task'
         verbose_name_plural = 'Tasks'
         ordering = ['created_at']
+    
+    def save(self, *args, **kwargs):
+        if self.task_number is None:
+            # Usamos una transacción atómica para asegurar que el número sea correlativo
+            with transaction.atomic():
+                # Buscamos la tarea con el número más alto en este proyecto
+                last_task = Task.objects.filter(project=self.project).order_by('-task_number').first()
+                if last_task:
+                    self.task_number = last_task.task_number + 1
+                else:
+                    self.task_number = 1
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.title}'
@@ -111,3 +127,27 @@ class TaskExecution(models.Model):
 
     def __str__(self):
         return f'{self.task.title} - {self.start_date.date()}'
+
+
+class SubTask(models.Model):
+    # Cambiamos 'on_connection' por 'on_delete'
+    parent_task = models.ForeignKey(
+        'Task', 
+        on_delete=models.CASCADE, 
+        related_name='subtasks'
+    )
+    title = models.CharField(max_length=200)
+    description = models.CharField(max_length=300)
+    real_hours = models.DurationField(default=timedelta(0))
+    is_completed = models.BooleanField(default=False)
+
+    @property
+    def hours_display(self):
+        """Muestra la duración de forma amigable"""
+        total_seconds = int(self.real_hours.total_seconds())
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        return f"{hours}h {minutes}m"
+
+    def __str__(self):
+        return self.title

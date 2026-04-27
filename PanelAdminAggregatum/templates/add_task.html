@@ -60,7 +60,7 @@
             <label for="start_date">Start Date</label>
             <div class="input-with-icon">
               <i class='bx bx-calendar'></i>
-              <input type="date" id="start_date" name="start_date" required>
+              <input type="datetime-local" id="start_date" name="start_date" required>
             </div>
           </div>
           
@@ -68,19 +68,28 @@
             <label for="estimated_end_date">Est. End Date</label>
             <div class="input-with-icon">
               <i class='bx bx-calendar-minus'></i>
-              <input type="date" id="estimated_end_date" name="estimated_end_date" required>
+              <input type="datetime-local" id="estimated_end_date" name="estimated_end_date" required>
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="estimated_duration">Estimated Hours</label>
-            <div class="input-with-icon">
-                        <i class='bx bx-time'></i>
-                        <input type="text" id="estimated_duration" name="estimated_duration" 
-                              placeholder="HH:MM:SS">
-            </div>
+          <div class="form-group date-group">
+          <label>Estimated Duration</label>
+          <div class="input-group">
+              <div class="input-with-icon" >
+                  <i class='bx bx-time'></i>
+                  <input type="number" id="dur_hours" placeholder="Hours" min="0" class="form-control" required>
+              </div>
+              <span style="font-weight: bold;">:</span>
+              <div class="input-with-icon">
+                  <i class='bx bx-timer'></i> 
+                  <input type="number" id="dur_mins" placeholder="Minutes" min="0" max="59" class="form-control" required>
+              </div>
           </div>
-          
+          <input type="hidden" name="estimated_hours" id="final_duration">
+          </div>
+        </div>
+           
+        <div class="form-row">
           <div class="form-group">
             <label for="status">Status</label>
             <div class="select-wrapper">
@@ -93,9 +102,7 @@
               <i class='bx bx-chevron-down'></i>
             </div>
           </div>
-        </div>
         
-        <div class="form-row">
           <div class="form-group">
             <label for="priority">Priority</label>
             <div class="select-wrapper">
@@ -113,7 +120,7 @@
             <label>Assigned To</label>
             <div class="assigned-users-container">
               <div class="select-wrapper">
-                <select id="assigned_to" name="assigned_to">
+                <select id="assigned_to" name="assigned_to" required>
                   <option value="" disabled selected required>Select user</option>
                   {% for user in users %}
                     <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>
@@ -138,4 +145,6 @@
 </section>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="{% static 'js/add_task.js' %}"></script>
+
+
 {% endblock main %}
