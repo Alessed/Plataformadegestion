@@ -8,21 +8,65 @@
 }
 
 .tasks-section {
-  font-family: 'Inter', sans-serif;
+    font-family: 'Inter', sans-serif;
 }
 
 .tasks-container {
-  margin: 0 0;
-  padding: 2rem;
-  max-width: 2100px;
+    margin: 0 0;
+    padding: 2rem;
+    max-width: 2100px;
 }
-  
+
 /* Header estilo */
-.tasks-header {
-    margin-bottom: 1.5rem;
-    position: relative;
+.tasks-header-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: 15px;
 }
-  
+
+.customer-row {
+    width: 100%;
+    margin-bottom: 8px;
+
+}
+
+.customer-label {
+    color: #666;
+    font-weight: 600;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+/* Fila inferior para Título y Badge de Status */
+.title-status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 20px;
+}
+
+.task-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #003366;
+    margin: 10;
+}
+
+.task-status {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+
+
 .header-top {
     display: flex;
     justify-content: space-between;
@@ -30,7 +74,7 @@
     margin-top: -1.9rem;
     margin-bottom: 1rem;
 }
-  
+
 .header-top h2 {
     color: var(--text-color);
     font-size: 1.8rem;
@@ -119,7 +163,7 @@
     min-height: 1.8rem;
     box-sizing: border-box;
     vertical-align: top;
-    line-height: 1.2; 
+    line-height: 1.2;
 }
 
 .task-status.not-started {
@@ -147,7 +191,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
-    margin-bottom: 1.5rem;
+    margin: 15px;
 }
 
 .task-info-column {
@@ -385,6 +429,256 @@
     background-color: var(--primary-color-light);
     transform: translateY(-2px);
 }
+
+
+/* Botones de acción */
+.add-sub-btn {
+    background-color: #3498db;
+    color: white;
+}
+
+.add-sub-btn:hover {
+    background-color: #2980b9;
+    transform: translateY(-2px);
+}
+
+/* Checklist de Subtareas */
+.subtasks-container-wrapper {
+    margin-top: 2rem;
+    border-top: 1px solid #eee;
+    padding-top: 1rem;
+}
+
+.subtasks-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.subtask-item {
+    background: var(--body-color);
+    padding: 12px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--primary-color-light);
+}
+
+.no-subtasks-msg {
+    color: #888;
+    font-style: italic;
+}
+
+/* Modal Estilos */
+.custom-modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+}
+
+.modal-content {
+    background-color: var(--sidebar-color);
+    color: var(--text-color);
+    margin: 10% auto;
+    padding: 30px;
+    width: 90%;
+    max-width: 400px;
+    border-radius: 15px;
+    border: 1px solid var(--primary-color-light);
+}
+
+.form-label-custom {
+    color: #444;
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.form-input-custom {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.save-btn {
+    flex: 1;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.cancel-btn {
+    flex: 1;
+    background: #eee;
+    color: #333;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+
+/* Contenedor en Grid para las tarjetas */
+.subtasks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+/* Estilo de la Tarjeta Individual */
+.subtask-card {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 15px;
+    display: flex;
+    gap: 12px;
+    transition: all 0.3s ease;
+}
+
+.subtask-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+/* Estado Completado */
+.subtask-card.is-completed {
+    background-color: rgba(141, 188, 41, 0.08);
+    /* Verde tenue */
+    border-color: var(--primary-color);
+}
+
+.subtask-card.is-completed .subtask-title {
+    text-decoration: line-through;
+    color: #6c757d;
+}
+
+/* Detalles internos */
+.subtask-content {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.subtask-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #333;
+    margin-bottom: 4px;
+}
+
+.subtask-desc {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 8px;
+}
+
+.subtask-footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.subtask-time {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    background: white;
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: 1px solid rgba(141, 188, 41, 0.2);
+}
+
+
+
+
+
+/* Contenedor y Cabecera de Subtareas */
+.subtasks-container {
+    margin-top: 2rem;
+    border-top: 1px solid var(--primary-color-light);
+    padding-top: 1.5rem;
+}
+
+.subtasks-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.progress-percentage {
+    font-weight: 700;
+    color: var(--primary-color);
+    font-size: 1.1rem;
+}
+
+/* Barra de Progreso */
+.progress-wrapper {
+    background: var(--body-color);
+    border: 1px solid var(--primary-color-light);
+    border-radius: 10px;
+    height: 12px;
+    margin: 12px 0 24px 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+.progress-fill {
+    background: var(--primary-color);
+    width: 0%;
+    /* Se controla por JS */
+    height: 100%;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 10px rgba(141, 188, 41, 0.3);
+}
+
+/* Estilo para el Checkbox */
+.subtask-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+/* Estado completado visual */
+.subtask-item.completed .subtask-title {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+/* Estilo para el Checkbox */
+.subtask-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+/* Estado completado visual */
+.subtask-item.completed .subtask-title {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
 
 
 /* Responsive */

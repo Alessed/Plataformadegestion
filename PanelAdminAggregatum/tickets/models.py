@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import User
@@ -10,6 +10,7 @@ from tasks.models import Status, Priority
 # Ticket model to define the tickets
 class Ticket(models.Model):
     title = models.CharField(_('Title'), max_length=64)
+    ticket_number = models.PositiveIntegerField(_('Ticket Number'), editable=False, null=False, blank=True)
     description = models.TextField(_('Description'), null=False)
     created_at = models.DateTimeField(_('Created At'), auto_now_add=True)
     end_datetime = models.DateTimeField(_('End Date'), blank=True, null=True)
@@ -38,7 +39,18 @@ class Ticket(models.Model):
     class Meta:
         verbose_name = 'Ticket'
         verbose_name_plural = 'Tickets'
-        ordering = ['created_at']
+        ordering = ['project', 'ticket_number'] #Este campo ordena predeterminadamente
+    
+    def save(self, *args, **kwargs):
+        if self.ticket_number is None:
+            with transaction.atomic():
+                # Buscamos el último ticket_number asignado a este proyecto específico
+                last_ticket = Ticket.objects.filter(project=self.project).order_by('-ticket_number').first()
 
+                if last_ticket:
+                    self.ticket_number = last_ticket.ticket_number + 1
+                else:
+                    self.ticket_number = 1
+        super().save(*args, **kwargs)
     def __str__(self):
         return f'{self.title}'

@@ -8,21 +8,21 @@
 }
 
 .ticket-section {
-  font-family: 'Inter', sans-serif;
+    font-family: 'Inter', sans-serif;
 }
 
 .ticket-container {
-  margin: 0 0;
-  padding: 2rem;
-  max-width: 2100px;
+    margin: 0 0;
+    padding: 2rem;
+    max-width: 2100px;
 }
-  
+
 /* Header estilo */
 .ticket-header {
     margin-bottom: 1.5rem;
     position: relative;
 }
-  
+
 .header-top {
     display: flex;
     justify-content: space-between;
@@ -30,7 +30,7 @@
     margin-top: -1.9rem;
     margin-bottom: 1rem;
 }
-  
+
 .header-top h2 {
     color: var(--text-color);
     font-size: 1.8rem;
@@ -291,24 +291,30 @@
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
 }
 
+.submit-btn:disabled {
+    background-color: #ccc;
+    border-color: #bbb;
+    transform: none !important;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .form-row {
         flex-direction: column;
         gap: 0.8rem;
     }
-    
+
     .add-ticket-form-container {
         padding: 1.2rem;
     }
-    
+
     .header-top {
         margin-top: 0.5rem;
         flex-direction: column;
         align-items: flex-start;
         gap: 1rem;
     }
-    
+
     .back-btn {
         width: 100%;
         justify-content: center;

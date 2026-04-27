@@ -1,119 +1,102 @@
 document.addEventListener("DOMContentLoaded", function () {
-  const completedBtn = document.querySelector(".complete-btn");
   const deleteBtn = document.querySelector(".delete-btn");
+  const completedBtn = document.querySelector(".complete-btn");
 
-  if (
-    completedBtn &&
-    !completedBtn.disabled &&
-    !completedBtn.classList.contains("disabled")
-  ) {
+  // --- MARCAR COMO COMPLETADA ---
+  if (completedBtn) {
     completedBtn.addEventListener("click", async function (e) {
       e.preventDefault();
-      const result = await Swal.fire({
-        title: "Are you sure?",
-        text: "You can edit this task later!",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#8dbc29",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, set completed this task!",
-      });
 
-      if (result.isConfirmed) {
-        if (this.disabled || this.classList.contains("disabled")) {
-          return;
-        }
+      // Si está visualmente deshabilitado, no hacer nada
+      if (this.classList.contains("disabled")) return;
 
-        const taskId = this.getAttribute("data-task-id");
+      const taskId = this.getAttribute("data-task-id");
+      const baseSeconds = parseInt(this.getAttribute("data-base-seconds")) || 0;
 
-        try {
-          const response = await fetch(`/tasks/task_completed/${taskId}/`, {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRFToken": document.querySelector(
-                "[name=csrfmiddlewaretoken]"
-              ).value,
-            }
-          });
+      console.log("Base Seconds:", baseSeconds);
 
-          if (!response.ok) {
-            if (response.status === 400) {
-              const data = await response.json();
-              await Swal.fire({
-                title: "Something went wrong!",
-                text: data.message,
-                icon: "error",
-              });
-              return;
-            } else {
-              throw new Error(`HTTP error! status: ${response.status}`);
-            }
-          }
+      let formValues = null;
 
-          // Mostrar éxito
-          await Swal.fire({
-            title: "Completed!",
-            text: "This task has been completed successfully!",
-            icon: "success",
-          });
+      //  PRIMER CIERRE
+      if (baseSeconds === 0) {
+        const { value } = await Swal.fire({
+          title: "Complete Task",
+          icon: "info",
+          html: `
+          <div style="text-align:left; margin-bottom:10px;">
+            <label style="font-weight:600;">Actual time taken</label>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <input id="swal-hours" class="swal2-input" type="number" placeholder="Hours" min="0">
+            <input id="swal-mins" class="swal2-input" type="number" placeholder="Minutes" min="0" max="59">
+          </div>
+          <div style="margin-top:15px;">
+            <input id="swal-doc-link" class="swal2-input" type="url" placeholder="Google Drive Link (optional)">
+          </div>
+        `,
+          confirmButtonText: "Complete",
+          confirmButtonColor: "#8dbc29",
+          showCancelButton: true,
+          focusConfirm: false,
+          preConfirm: () => {
+            const h = document.getElementById("swal-hours").value || 0;
+            const m = document.getElementById("swal-mins").value || 0;
 
-          // Redirigir
-          location.href = "/tasks/";
-        } catch (error) {
-          console.error("Error:", error);
-          alert("Something went wrong. Try again in a few seconds.");
-        }
+            return {
+              real_hours: `${h}:${m}:00`,
+              doc_link: document.getElementById("swal-doc-link").value,
+            };
+          },
+        });
+
+        if (!value) return;
+        formValues = value;
       }
-    });
-  }
 
-  if (deleteBtn) {
-    deleteBtn.addEventListener("click", async function (event) {
-      const result = await Swal.fire({
-        title: "Are you sure?",
-        text: "You won't be able to revert this!",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#8dbc29",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, delete this task!",
-      });
+      //  REAPERTURA
+      else {
+        const result = await Swal.fire({
+          title: "Complete Task?",
+          text: "All subtasks must be completed before closing.",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#8dbc29",
+        });
 
-      if (result.isConfirmed) {
-        const taskId = this.getAttribute("data-task-id");
+        if (!result.isConfirmed) return;
 
-        try {
-          const response = await fetch(`/tasks/delete_task/${taskId}/`, {
-            method: "DELETE",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRFToken": document.querySelector(
-                "[name=csrfmiddlewaretoken]"
-              ).value,
-            }
-          });
+        formValues = {
+          real_hours: null,
+          doc_link: null,
+        };
+      }
 
-          if (!response.ok) {
-            await Swal.fire({
-              title: "Something went wrong!",
-              text: "Try again in a few seconds.",
-              icon: "error",
-            });
-          }
-          // Mostrar éxito
-          await Swal.fire({
-            title: "Deleted!",
-            text: "This task has been deleted successfully!",
-            icon: "success",
-          });
+      try {
+        const response = await fetch(`/tasks/task_completed/${taskId}/`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]")
+              .value,
+          },
+          body: JSON.stringify(formValues),
+        });
 
-          // Redirigir
-          location.href = "/tasks/";
-        } catch (error) {
-          console.error("Error:", error);
-          alert("Something went wrong. Try again in a few seconds.");
+        const data = await response.json();
+
+        if (response.ok) {
+          await Swal.fire("Completed!", "Task updated.", "success");
+          location.reload();
+        } else {
+          throw new Error(data.details || data.error || "Server Error");
         }
+      } catch (error) {
+        console.error("Error al completar:", error);
+        Swal.fire(
+          "Error",
+          "No se pudo completar la tarea: " + error.message,
+          "error",
+        );
       }
     });
   }

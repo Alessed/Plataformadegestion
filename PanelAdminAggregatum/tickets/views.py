@@ -9,162 +9,121 @@ from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.core.mail import send_mail, EmailMessage
 from django.conf import settings
+from collections import defaultdict
 
 
 # Create your views here.
-@require_http_methods(["GET"])
-@login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies',)
 def home(request):
     user = request.user
-    tickets_list = []
-    context = {}
+    tickets_query = None
+    group_name = ""
+    
     
     def get_data_members(members_info):
         members_assigned = []
         for username, first_name, last_name in members_info:
-                    members_assigned.append({
-                        'username': username,
-                        'first_name': first_name,
-                        'last_name': last_name,
-                        'full_name': first_name + ' ' + last_name
-                    })
+            members_assigned.append({
+                'username': username,
+                'first_name': first_name,
+                'last_name': last_name,
+                'full_name': f"{first_name} {last_name}"
+            })
         return members_assigned
                     
     def get_ticket_data(tickets, include_members_assigned=False):
         data = []
-        type_ticket = ''
         for t in tickets:
+            members_assigned = []
             if include_members_assigned:
                 members = t.assigned_to.values_list('username', flat=True)
                 members_info = User.objects.filter(username__in=members).values_list('username', 'first_name', 'last_name')
                 members_assigned = get_data_members(members_info)
                 
-            # Procesar el status
             status = t.status.status.lower() if t.status.status != 'Waiting for Customer' else 'waiting'
             
-            match t.type_ticket:
-                case 'feature':
-                    type_ticket = 'Feature'
-                case 'bug':
-                    type_ticket = 'Bug'
-                case 'support':
-                    type_ticket = 'Support Request'
-                case 'access':
-                    type_ticket = 'Access Request'
-                
-            user_created_by = User.objects.get(username=t.created_by)
-            created_by = {
-                'username': user_created_by.username,
-                'first_name': user_created_by.first_name,
-                'last_name': user_created_by.last_name,
-                'full_name': user_created_by.first_name + ' ' + user_created_by.last_name
+            # Mapeo de tipos de ticket para visualización
+            type_map = {
+                'feature': 'Feature',
+                'bug': 'Bug',
+                'support': 'Support Request',
+                'access': 'Access Request'
             }
+            type_ticket_display = type_map.get(t.type_ticket, 'Support Request')
             
+            # El objeto 't.created_by' ya viene optimizado por select_related
             ticket_info = {
                 'id': t.id,
+                'ticket_number': t.ticket_number, 
                 'priority': t.priority.priority,
                 'title': t.title,
-                'description' : t.description,
-                'type' : type_ticket,
+                'description': t.description,
+                'type': type_ticket_display,
                 'created_at': t.created_at,
                 'status': status,
-                'created_by': created_by,
+                'created_by': {
+                    'username': t.created_by.username,
+                    'full_name': f"{t.created_by.first_name} {t.created_by.last_name}"
+                },
                 'end_datetime': t.end_datetime,
                 'assigned_to': members_assigned,
-                'project' : t.project.name,
+                'project': t.project.name,
                 'last_updated': t.last_updated,
             }
-            
             data.append(ticket_info)
         return data
-    
+
+    # --- 1. DEFINICIÓN DE CONSULTAS POR GRUPO ---
+    # Ordenamos por nombre de proyecto y número de ticket para el agrupamiento
     if user.groups.filter(name='Panel Administrator').exists():
-        all_tickets = Ticket.objects.count()
-        open_tickets = Ticket.objects.filter(status=10).count()
-        assigned_tickets = Ticket.objects.filter(status=11).count()
-        resolved_tickets = Ticket.objects.filter(status=12).count()
-        waiting_tickets = Ticket.objects.filter(status=13).count()
-        closed_tickets = Ticket.objects.filter(status=14).count()
-         
-        tickets = Ticket.objects.select_related('priority', 'status', 'project', 'created_by')\
-                    .prefetch_related('assigned_to')\
-                        .order_by('status__id', '-created_at', '-priority__id')
-                                
-        tickets_list = get_ticket_data(tickets, include_members_assigned=True)
+        tickets_query = Ticket.objects.select_related('priority', 'status', 'project', 'created_by')\
+                                     .prefetch_related('assigned_to')\
+                                     .order_by('project__name', 'ticket_number')
+        group_name = 'Panel Administrator'
         
-        tickets_count = {
-            'all_tickets': all_tickets,
-            'open_tickets': open_tickets,
-            'assigned_tickets': assigned_tickets,
-            'resolved_tickets': resolved_tickets,
-            'waiting_tickets': waiting_tickets,
-            'closed_tickets': closed_tickets,
-        }
+    elif user.groups.filter(name='Aggregatum Internal').exists():
+        user_team = Team.objects.filter(members=user)
+        projects_related = Project.objects.filter(team__in=user_team)
+        tickets_query = Ticket.objects.filter(project__in=projects_related)\
+                                     .select_related('priority', 'status', 'project', 'created_by')\
+                                     .prefetch_related('assigned_to')\
+                                     .order_by('project__name', 'ticket_number')
+        group_name = 'Aggregatum Internal'
         
-        context = {
-            'ticket_list': tickets_list,
-            'tickets_count': tickets_count,
-            'group_name': 'Panel Administrator'
-        }
-        
-    if user.groups.filter(name='Aggregatum Internal').exists():
-        projects = {}
-        user_team = Team.objects.filter(members=user).prefetch_related('members')
-        projects_related = Project.objects.filter(team__in=user_team).select_related('team')
-        tickets_per_project = Ticket.objects.filter(project__in=projects_related).select_related('project')
-        
-        all_tickets = tickets_per_project.count()
-        open_tickets = tickets_per_project.filter(status=10).count()
-        assigned_tickets = tickets_per_project.filter(status=11).count()
-        resolved_tickets = tickets_per_project.filter(status=12).count()
-        waiting_tickets = tickets_per_project.filter(status=13).count()
-        closed_tickets = tickets_per_project.filter(status=14).count()    
-       
-        tickets_count = {
-            'all_tickets': all_tickets,
-            'open_tickets': open_tickets,
-            'assigned_tickets': assigned_tickets,
-            'resolved_tickets': resolved_tickets,
-            'waiting_tickets': waiting_tickets,
-            'closed_tickets': closed_tickets,
-        }
-        
-        tickets_list = get_ticket_data(tickets_per_project, include_members_assigned=True)
-        
-        context = {
-            'ticket_list': tickets_list,
-            'tickets_count': tickets_count,
-            'group_name': 'Aggregatum Internal'
-        }
-        
-    if user.groups.filter(name='Other Companies').exists():
-        projects_related = Project.objects.filter(external_users=user).prefetch_related('external_users')
-        tickets_per_project = Ticket.objects.filter(project__in=projects_related).select_related('project')
-        
-        all_tickets = tickets_per_project.count()
-        open_tickets = tickets_per_project.filter(status=10).count()
-        assigned_tickets = tickets_per_project.filter(status=11).count()
-        resolved_tickets = tickets_per_project.filter(status=12).count()
-        waiting_tickets = tickets_per_project.filter(status=13).count()
-        closed_tickets = tickets_per_project.filter(status=14).count()    
-       
-        tickets_count = {
-            'all_tickets': all_tickets,
-            'open_tickets': open_tickets,
-            'assigned_tickets': assigned_tickets,
-            'resolved_tickets': resolved_tickets,
-            'waiting_tickets': waiting_tickets,
-            'closed_tickets': closed_tickets,
-        }
-        
-        tickets_list = get_ticket_data(tickets_per_project, include_members_assigned=True)
-        
-        context = {
-            'ticket_list': tickets_list,
-            'tickets_count': tickets_count,
-            'group_name': 'Other Companies'
-        }
+    elif user.groups.filter(name='Other Companies').exists():
+        projects_related = Project.objects.filter(external_users=user)
+        tickets_query = Ticket.objects.filter(project__in=projects_related)\
+                                     .select_related('priority', 'status', 'project', 'created_by')\
+                                     .prefetch_related('assigned_to')\
+                                     .order_by('project__name', 'ticket_number')
+        group_name = 'Other Companies'
+    else:
+        return render(request, 'home.html')
+
+    # --- 2. CONTEO DE TICKETS ---
+    tickets_count = {
+        'all_tickets': tickets_query.count(),
+        'open_tickets': tickets_query.filter(status=10).count(),
+        'assigned_tickets': tickets_query.filter(status=11).count(),
+        'resolved_tickets': tickets_query.filter(status=12).count(),
+        'waiting_tickets': tickets_query.filter(status=13).count(),
+        'closed_tickets': tickets_query.filter(status=14).count(),
+    }
+
+    # --- 3. PROCESAMIENTO Y AGRUPAMIENTO ---
+    # Obtenemos la lista plana procesada
+    tickets_list_flat = get_ticket_data(tickets_query, include_members_assigned=True)
+    
+    # Agrupamos los tickets por el nombre del proyecto en un diccionario
+    grouped_tickets = defaultdict(list)
+    for ticket in tickets_list_flat:
+        grouped_tickets[ticket['project']].append(ticket)
+
+    context = {
+        'grouped_tickets': dict(grouped_tickets), # Diccionario para los separadores en el HTML
+        'ticket_list': tickets_list_flat,         # Lista plana para compatibilidad con el JS
+        'tickets_count': tickets_count,
+        'group_name': group_name
+    }
 
     return render(request, 'tickets.html', context)
 
@@ -210,6 +169,7 @@ def get_ticket_details(request, ticket_id):
         # Construir respuesta JSON
         ticket_data = {
             'id': ticket.id,
+            'ticket_number': ticket.ticket_number,
             'priority': ticket.priority.priority,
             'title': ticket.title,
             'description': ticket.description,
@@ -346,6 +306,8 @@ def create_ticket(request):
             # Asignar usuarios al ticket
             if assigned_to:
                 ticket.assigned_to.set(assigned_to)
+                # Formateamos el número secuencial recién generado
+                formatted_number = str(ticket.ticket_number).zfill(2)
 
                 assigned_users = ticket.assigned_to.all()
                 assigned_emails = [u.email for u in assigned_users if u.email]
@@ -366,7 +328,7 @@ def create_ticket(request):
                 elif priority.priority.lower() == "low":
                     priority_color = "#43a047"  # Verde
                     priority = "LOW"
-
+               
                 # Determinar color según status
                 status_color = "#1e88e5"  # Azul por defecto
 
@@ -381,6 +343,7 @@ def create_ticket(request):
                     status = "RESOLVED"
                 # Datos de ejemplo que pueden venir de una base de datos o formularios
                 data = {
+                        'ticket_number': formatted_number,
                         'title': title,
                         'project': project,
                         'description': description,
@@ -394,7 +357,8 @@ def create_ticket(request):
                     }
                 
                 # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
-                subject = f"TICKET #{ticket.id}"
+                
+                subject = f"TICKET #{formatted_number}"
                 print(subject)
                 message = render_to_string('email_ticket.html', data)  # Carga la plantilla y la personaliza
                 print(message)

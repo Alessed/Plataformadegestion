@@ -72,7 +72,7 @@
           <div class="ticket-item {% if forloop.first %}active{% endif %}" data-ticket-id="{{ ticket.id }}">
             <div class="ticket-priority {{ ticket.priority }}"></div>
             <div class="ticket-brief">
-              <h4>{{ ticket.title|truncatechars:30 }}</h4>
+              <h4>#{{ ticket.ticket_number|stringformat:"02d" }} - {{ ticket.title|truncatechars:25 }}</h4>
               <p class="ticket-excerpt">{{ ticket.description|truncatechars:60 }}</p>
               <p class="ticket-excerpt">{{ ticket.project|truncatechars:45 }}</p>
               <div class="ticket-meta">
@@ -96,7 +96,9 @@
         {% if ticket_list %}
         <!-- Si hay tickets, mostrar el primero por defecto -->
         <div class="ticket-detail-header">
-          <h3>{{ ticket_list.0.id }} - {{ ticket_list.0.title }}</h3>
+          <h3 id="detail-ticket-header">
+              #{{ ticket_list.0.ticket_number|stringformat:"02d" }} - {{ ticket_list.0.title }}
+          </h3>
           {% if group_name != 'Other Companies' %}
           <div class="ticket-actions">
             <button class="ticket-action-btn"><i class='bx bx-edit'></i></button>

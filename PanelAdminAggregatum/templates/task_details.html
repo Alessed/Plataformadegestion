@@ -2,143 +2,230 @@
 {% load static %}
 {% block main %}
 <section class="tasks-section">
-  <link rel="stylesheet" href="{% static 'css/task_details.css' %}">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-  <div class="tasks-container">
-    <div class="tasks-header">
-      <div class="header-top">
-        <h2>Task Details</h2>
-        <button class="back-btn" onclick="window.location.href='{% url 'tasks_home' %}'"><i class='bx bx-arrow-back'></i> Back</button>
-      </div> <!-- header-top -->
-    </div> <!-- tasks-header -->
+    <link rel="stylesheet" href="{% static 'css/task_details.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     
-    <div class="task-details-container">
-      <div class="task-details-card priority-{{ priority }}">
-        <div class="task-header">
-          <h3 class="task-title">{{ id }} - {{ title }}</h3>
-          {% if status.status == "Not Started"%}
-          <div class="task-status not-started">{{ status }}</div>
-          {% else %}
-          <div class="task-status {{ status|lower }}">{{ status }}</div>
-          {% endif %}
+    <div class="tasks-container">
+        <div class="tasks-header">
+            <div class="header-top">
+                <h2>Task Details</h2>
+                <button class="back-btn" onclick="window.location.href='{% url 'tasks_home' %}'">
+                    <i class='bx bx-arrow-back'></i> Back
+                </button>
+            </div>
         </div>
         
-        <div class="task-info-grid">
-          <div class="task-info-column">
-            <div class="info-section">
-              <h4>Description</h4>
-              <p class="task-description">{{ description }}</p>
-            </div>
-            
-            <div class="info-section">
-              <h4>Project</h4>
-              <div class="project-badge">
-                <i class='bx bx-folder'></i>
-                <span>{{ project }}</span>
-              </div>
-            </div>
-            
-            <div class="info-section">
-              <h4>Priority</h4>
-              <div class="priority-badge priority-{{ priority|lower }}">
-                <i class='bx bx-flag'></i>
-                <span>{{ priority|capfirst }}</span>
-              </div>
-            </div>
-
-            <div class="info-section">
-              <h4>Google Drive link for Document</h4>
-                <div class="docs-container">
-                  {% if doc_link %}
-                    <a href="{{ doc_link }}" target="_blank" class="doc-badge">
-                      <i class='bx bx-file'></i>
-                      <span>DOCUMENTS</span>
-                    </a>
-                  {% endif %}
-                </div>
-
-                {% if not doc_link %}
-                  <p class="no-assigned">No documentation linked</p>
-                {% endif %}
-            </div>
-          </div>
-          
-          <div class="task-info-column">
-            <div class="info-section">
-              <h4>Timeline</h4>
-              <div class="timeline-info">
-                <div class="date-item">
-                  <i class='bx bx-calendar'></i>
-                  <div class="date-details">
-                    <span class="date-label">Start Date</span>
-                    <span class="date-value">{{ start_date }}</span>
-                  </div>
-                </div>
-                
-                <div class="date-item">
-                  <i class='bx bx-calendar-minus'></i>
-                  <div class="date-details">
-                    <span class="date-label">Estimated End Date</span>
-                    <span class="date-value">{{ estimated_end_date }}</span>
-                  </div>
-                </div>
-                
-                <div class="date-item">
-                  <i class='bx bx-calendar-check'></i>
-                  <div class="date-details">
-                    <span class="date-label">End Date</span>
-                    <span class="date-value">{% if end_date %}{{ end_date }}{% else %}Not completed{% endif %}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div class="info-section">
-              <h4>Assigned To</h4>
-              <div class="assigned-users">
-                {% if assigned_to %}
-                  {% for user in assigned_to.all %}
-                    <div class="user-badge">
-                      <div class="user-avatar">{{ user.username|capfirst|first }}</div>
-                      <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+        <div class="task-details-container">
+            <div class="task-details-card priority-{{ priority }}">
+                <div class="task-header-container">
+                    <div class="customer-row">
+                        <h4 class="customer-label">
+                            <i class='bx bx-user'></i> {{ customer_name }}
+                        </h4>
                     </div>
-                  {% endfor %}
-                {% else %}
-                  <p class="no-assigned">No users assigned</p>
-                {% endif %}
+                    <div class="title-status-row">
+                        <h3 class="task-title">{{ task_number }} - {{ title }}</h3>
+                        <div class="status-badge-container">
+                            <span class="task-status {% if status.status == 'Not Started' %}not-started{% else %}{{ status|lower }}{% endif %}">
+                                {{ status }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="task-info-grid">
+                    <div class="task-info-column">
+                        <div class="info-section">
+                            <h4>Description</h4>
+                            <p class="task-description">{{ description }}</p>
+                        </div>
+                        <div class="info-section">
+                            <h4>Project</h4>
+                            <div class="project-badge">
+                                <i class='bx bx-folder'></i> <span>{{ project }}</span>
+                            </div>
+                        </div>
+                        <div class="info-section">
+                            <h4>Priority</h4>
+                            <div class="priority-badge priority-{{ priority|lower }}">
+                                <i class='bx bx-flag'></i> <span>{{ priority|capfirst }}</span>
+                            </div>
+                        </div>
+                        <div class="info-section">
+                            <h4>Google Drive link for Document</h4>
+                            <div class="docs-container">
+                                {% if task.doc_link %}
+                                    <a href="{{ task.doc_link }}" target="_blank" class="doc-badge">
+                                        <i class='bx bx-file'></i> <span>DOCUMENTS</span>
+                                    </a>
+                                {% else %}
+                                    <p class="no-assigned">No documentation linked</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="task-info-column">
+                        <div class="info-section">
+                            <h4>Timeline</h4>
+                            <div class="timeline-info">
+                                <div class="date-item">
+                                    <i class='bx bx-calendar'></i>
+                                    <div class="date-details">
+                                        <span class="date-label">Start Date</span>
+                                        <span class="date-value">{{ start_date }}</span>
+                                    </div>
+                                </div>
+                                <div class="date-item">
+                                    <i class='bx bx-calendar-minus'></i>
+                                    <div class="date-details">
+                                        <span class="date-label">Estimated End Date</span>
+                                        <span class="date-value">{{ estimated_end_date }}</span>
+                                    </div>
+                                </div>
+                                <div class="date-item">
+                                    <i class='bx bx-calendar-check'></i>
+                                    <div class="date-details">
+                                        <span class="date-label">End Date</span>
+                                        <span class="date-value">{% if end_date %}{{ end_date }}{% else %}Not completed{% endif %}</span>
+                                    </div>
+                                </div>
+                                <div class="date-item">
+                                    <i class='bx bx-stopwatch'></i>
+                                    <div class="date-details">
+                                        <span class="date-label">Estimated Duration</span>
+                                        <span class="date-value">{{ estimated_hours|default:"00:00" }}</span>
+                                    </div>
+                                </div>
+                                {% if real_hours is not None %}
+                                <div class="date-item">
+                                    <i class='bx bx-stopwatch'></i>
+                                    <div class="date-details">
+                                        <span class="date-label">Real Duration</span>
+                                        <span class="date-value"><strong>{{ real_hours }}</strong></span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="info-section">
+                            <h4>Assigned To</h4>
+                            <div class="assigned-users">
+                                {% if assigned_to %}
+                                    {% for user in assigned_to.all %}
+                                        <div class="user-badge">
+                                            <div class="user-avatar">{{ user.username|capfirst|first }}</div>
+                                            <span class="user-name">{{ user.first_name }} {{ user.last_name }}</span>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="no-assigned">No users assigned</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="task-actions">
+                    {% csrf_token %}
+                    <button class="action-btn edit-btn" onclick="window.location.href='{% url 'edit_task' id %}'">
+                        <i class='bx bx-edit'></i> <span>Edit Task</span>
+                    </button>
+                    <button 
+                            class="action-btn add-sub-btn"
+                            data-base-seconds="{{ base_seconds }}">
+                        <i class='bx bx-list-plus'></i> <span>Add Subtask</span>
+                    </button>
+                    <button 
+                            class="action-btn complete-btn {% if status.id == 9 %}disabled{% endif %}" 
+                            data-task-id="{{ id }}"
+                            data-base-seconds="{{ base_seconds }}">
+                        <i class='bx bx-check-circle'></i> <span>Mark as Complete</span>
+                    </button>
+                    <button class="action-btn delete-btn" data-task-id="{{id}}">
+                        <i class='bx bx-trash'></i> <span>Delete Task</span>
+                    </button>
+                </div>
+
+                <div class="info-section subtasks-container">
+                  <div class="subtasks-header-flex">
+                      <h4><i class='bx bx-list-check'></i> Subtasks Checklist</h4>
+                      <span id="progress-text" class="progress-percentage">0%</span>
+                  </div>
+
+                  <div class="progress-wrapper">
+                      <div id="subtask-progress-bar" class="progress-fill"></div>
+                  </div>
+
+                  <div class="subtasks-grid" id="subtasks-list">
+                      {% for subtask in task.subtasks.all %}
+                      <div class="subtask-card {% if subtask.is_completed %}is-completed{% endif %}" id="subtask-{{ subtask.id }}">
+                          <div class="subtask-check-wrapper">
+                              <input type="checkbox" class="subtask-checkbox"
+                                    {% if subtask.is_completed %}checked{% endif %} 
+                                    onchange="subtaskCompletedAction('{{ subtask.id }}', this.checked)">
+                          </div>
+                          <div class="subtask-content">
+                              <span class="subtask-title">{{ subtask.title }}</span>
+                              
+                                  <p class="subtask-desc">{{ subtask.description}}</p>
+                              
+                              <div class="subtask-footer">
+                                  <span class="subtask-time"><i class='bx bx-stopwatch'></i> {{ subtask.hours_display }} hrs</span>
+                              </div>
+                          </div>
+                      </div>
+                      {% empty %}
+                      <p class="no-subtasks-msg">No subtasks added yet.</p>
+                      {% endfor %}
+                  </div>
               </div>
             </div>
-            
-            <div class="info-section">
-              <h4>Last Updated</h4>
-              <div class="update-info">
-                <i class='bx bx-time'></i>
-                <span>{{ last_updated }}</span>
-              </div>
-            </div>
-          </div>
         </div>
-        
-        <div class="task-actions">
-          {% csrf_token %}
-          <button class="action-btn edit-btn" onclick="window.location.href='{% url 'edit_task' id %}'">
-            <i class='bx bx-edit'></i>
-            <span>Edit Task</span>
-          </button>
-          <button class="action-btn complete-btn {% if status.id == 9 %}disabled{% endif %}" data-task-id="{{id}}">
-            <i class='bx bx-check-circle'></i>
-            <span>Mark as Complete</span>
-          </button>
-          <button class="action-btn delete-btn" data-task-id="{{id}}">
-            <i class='bx bx-trash'></i>
-            <span>Delete Task</span>
-          </button>
-        </div>
-      </div>
     </div>
-    
-  </div> <!-- task-container -->
 </section>
+
+
+<div id="subtaskModal" class="custom-modal">
+    <div class="modal-content">
+        <div class="modal-header-custom">
+            <h3>New Subtask</h3>
+        </div>
+        <form id="subtaskForm">
+            {% csrf_token %}
+            <input type="hidden" name="parent_task" value="{{ id }}">
+            
+            <div class="form-group">
+                <label class="form-label-custom">Title</label>
+                <input type="text" name="title" class="form-input-custom" required placeholder="Ex: Fix margins in header">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label-custom">Description</label>
+                <textarea name="description" class="form-input-custom" rows="2" required placeholder="Optional details..."></textarea>
+            </div>
+
+            <div class="form-row-time" style="display: flex; gap: 15px;">
+                <div class="form-group" style="flex: 1;">
+                    <label class="form-label-custom">Hours</label>
+                    <input type="number" name="hours" class="form-input-custom" min="0" value="0" required>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label class="form-label-custom">Minutes</label>
+                    <input type="number" name="minutes" class="form-input-custom" min="0" max="59" value="0" required>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="cancel-btn" onclick="closeSubtaskModal()">Cancel</button>
+                <button type="submit" class="save-btn">Save Subtask</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="{% static 'js/task_details.js' %}"></script>
+<script src="{% static 'js/subtasks.js' %}"></script>
 {% endblock main %}

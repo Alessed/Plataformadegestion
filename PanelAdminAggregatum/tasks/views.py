@@ -1,24 +1,33 @@
 from django.shortcuts import render
-from .models import Task, Status, Priority, User
+from .models import Task, Status, Priority, User, SubTask
 from projects.models import Project
 from teams.models import Team
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.http import JsonResponse
 from uprofile.decorators import group_required
+from django.db import transaction
 from django.db.models import Q
+from django.db.models.signals import post_save, post_delete
+from .signals import update_parent_task_hours
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.contrib.auth.models import Group
 from django.template.loader import render_to_string
 from django.core.mail import send_mail, EmailMessage
 from django.conf import settings
+from datetime import timedelta, datetime
+from collections import defaultdict
+import json
+
 
 
 def get_task_data(tasks, include_members_assigned=False, group_name=None):
         members_assigned = []
         data = []
         status_class = ''
+        tasks = tasks.select_related('project__customer') 
+
         for t in tasks:
             if include_members_assigned:
                 members_assigned = []
@@ -30,7 +39,7 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
                         'first_name': first_name,
                         'last_name': last_name
                     })
-
+            
             if t.status.status == 'Not Started':
                 status_class = 'not-started'
             elif t.status.status == 'In Progress':
@@ -42,6 +51,7 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
                 
             task_info = {
                 'id': t.id,
+                'task_number': t.task_number,
                 'title': t.title,
                 'description': t.description,
                 'status': t.status,
@@ -52,6 +62,7 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
                 'end_date': t.end_date,
                 'last_updated': t.last_updated,
                 'project': t.project,
+                'customer_name': t.project.customer.name if t.project.customer else "No Client",
                 'assigned_to': members_assigned,
             }
             if group_name:
@@ -70,64 +81,43 @@ def home(request):
         
         # Panel Administrador
         if user.groups.filter(name='Panel Administrator').exists():
-            all_tasks = Task.objects.count()
-            not_started_tasks = Task.objects.filter(status=6).count()
-            in_progress_tasks = Task.objects.filter(status=7).count()
-            testing_tasks = Task.objects.filter(status=8).count()
-            completed_tasks = Task.objects.filter(status=9).count()
-
-            tasks = Task.objects.select_related('status', 'priority', 'project')\
-                        .prefetch_related('assigned_to')\
-                        .order_by('-created_at', '-priority')
-
-            task_list = get_task_data(tasks, include_members_assigned=True, group_name='Panel Administrator')
-            tasks_count = {
-                'all_tasks': all_tasks,
-                'not_started': not_started_tasks,
-                'in_progress': in_progress_tasks,
-                'testing': testing_tasks,
-                'completed': completed_tasks,
-            }
-        
-            context = {
-                'task_list': task_list,
-                'tasks_count': tasks_count,
-            }
+            tasks_query = Task.objects.select_related('status', 'priority', 'project__customer')\
+            .prefetch_related('assigned_to')\
+                                     .order_by('project__name', 'task_number')
+            group_name = 'Panel Administrator'
             
         # Aggregatum Internal
         elif user.groups.filter(name='Aggregatum Internal').exists():
-            all_tasks = Task.objects.filter(assigned_to=user).count()
-            not_started_tasks = Task.objects.filter(status=6, assigned_to=user).count()
-            in_progress_tasks = Task.objects.filter(status=7, assigned_to=user).count()
-            testing_tasks = Task.objects.filter(status=8, assigned_to=user).count()
-            completed_tasks = Task.objects.filter(status=9, assigned_to=user).count()
-
-            # 'Q' en las consultas nos permite hacer consultas complejas en este caso con un OR
-            tasks = Task.objects.select_related('status', 'priority', 'project')\
-                    .prefetch_related('assigned_to')\
-                    .filter(
-                        (Q(assigned_to=user) | Q(assigned_to__isnull=True)) &
-                        Q(project__team__members=user)
-                    )\
-                    .order_by('-created_at', '-priority__id')
-                        
-            task_list = get_task_data(tasks, include_members_assigned=True, group_name='Aggregatum Internal')
-
-            tasks_count = {
-                'all_tasks': all_tasks,
-                'not_started': not_started_tasks,
-                'in_progress': in_progress_tasks,
-                'testing': testing_tasks,
-                'completed': completed_tasks,
-            }
-
-            context = {
-                'task_list': task_list,
-                'tasks_count': tasks_count,
-            }
+            tasks_query = Task.objects.select_related('status', 'priority', 'project__customer')\
+                                     .prefetch_related('assigned_to')\
+                                     .filter(
+                                         (Q(assigned_to=user) | Q(assigned_to__isnull=True)) &
+                                         Q(project__team__members=user)
+                                     )\
+                                     .order_by('project__name', 'task_number')
+            group_name = 'Aggregatum Internal'
         else:
             return render(request, 'home.html')
+        
+        tasks_count = {
+            'all_tasks': tasks_query.count(),
+            'not_started': tasks_query.filter(status=6).count(),
+            'in_progress': tasks_query.filter(status=7).count(),
+            'testing': tasks_query.filter(status=8).count(),
+            'completed': tasks_query.filter(status=9).count(),
+        }
+        raw_task_list = get_task_data(tasks_query, include_members_assigned=True, group_name=group_name)
 
+        grouped_tasks = defaultdict(list)
+        for task in raw_task_list:
+            # Usamos el nombre del proyecto como clave
+            project_key = task['project'] 
+            grouped_tasks[project_key].append(task)
+
+        context = {
+            'grouped_tasks': dict(grouped_tasks), # Convertimos a dict normal para el template
+            'tasks_count': tasks_count,
+        }
         return render(request, 'tasks.html', context)
     
     except Exception as e:
@@ -206,9 +196,10 @@ def add_task(request):
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
 
+
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal')
 def create_task(request):
     # Obtener los datos del formulario
     title = request.POST.get('title')
@@ -216,18 +207,30 @@ def create_task(request):
     description = request.POST.get('description')
     start_date = request.POST.get('start_date')
     estimated_end_date = request.POST.get('estimated_end_date')
+    estimated_hours = request.POST.get('estimated_hours') 
+    estimated_hours_obj = None
+    
+    if estimated_hours and ':' in estimated_hours:
+        try:
+            h, m, s = map(int, estimated_hours.split(':'))
+            estimated_hours_obj = timedelta(hours=h, minutes=m)
+        except ValueError:
+            estimated_hours_obj = None
+
     status_id = request.POST.get('status')
     priority_id = request.POST.get('priority')
     assigned_to = request.POST.getlist('assigned_to')
     notification_users = []
+
     try:
-        # Crear la tarea
+        # Crear la tarea con el objeto timedelta
         task = Task.objects.create(
             title=title,
             project_id=project_id,
             description=description,
             start_date=start_date,
             estimated_end_date=estimated_end_date,
+            estimated_hours=estimated_hours_obj, # Pasamos el objeto, no el string
             status_id=status_id,
             priority_id=priority_id,
         )
@@ -257,6 +260,9 @@ def create_task(request):
                 elif task.priority.priority.lower() == "low":
                     priority_color = "#43a047"  # Verde
                     priority = "LOW"
+                elif task.priority.priority.lower() == "urgent":
+                    priority_color = "#e74c3c"  # Rojo
+                    priority = "URGENT"
                 # Datos de ejemplo que pueden venir de una base de datos o formularios
                 data = {
                         'title': title,
@@ -264,6 +270,7 @@ def create_task(request):
                         'description': task.description,
                         'start_date': start_date,
                         'end_date':estimated_end_date,
+                        'estimated_hours': estimated_hours,
                         'status':task.status,
                         'priority':priority,
                         'priority_color': priority_color,
@@ -271,7 +278,7 @@ def create_task(request):
                 # notification_users.append('dsalazar@aggregatum.com')
                 # notification_users.append('agarcia@aggregatum.com')
                 # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
-                subject = f"TAREA #{task.id}"
+                subject = f"TAREA # {task.project.name} #{task.task_number}"
                 message = render_to_string('email_task.html', data)  # Carga la plantilla y la personaliza
                     # Crear el mensaje de correo electrónico
                 email = EmailMessage(
@@ -285,9 +292,9 @@ def create_task(request):
                 email.content_subtype = "html"  # Esto le indica a Django que el contenido es HTML
                 email.send(fail_silently=False)  # Envía el correo
 
-            return JsonResponse({
+            return JsonResponse({   
                 'status': 'success', 
-                'message': 'Task created successfully'
+                'message': f'Task created successfully' #Mensaje personalizado
             }, status=201)
         else:
             return JsonResponse({
@@ -300,22 +307,52 @@ def create_task(request):
             'status': 'error', 
             'message': f'Error: {str(e)}'
         }, status=500)
-        
+    
+
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal')
 def task_details(request, task_id):
     try:
-        actual_user = request.user
         task = get_object_or_404(
-            Task.objects.select_related('status', 'priority', 'project')
+            Task.objects.select_related('status', 'priority', 'project', 'project__customer') #project__customer para traer el nombre del cliente
                         .prefetch_related('assigned_to'),
             id=task_id
         )
         
+        # Formatear la duración de horas estimadas para el HTML (HH:MM:SS)
+        formatted_duration = "00:00"
+        if task.estimated_hours:
+            total_seconds = int(task.estimated_hours.total_seconds())
+            hours = total_seconds // 3600
+            minutes = (total_seconds % 3600) // 60
+            seconds = total_seconds % 60
+            formatted_duration = f"{hours:02d}:{minutes:02d}:{seconds:02d} hrs"
+
+
+
+        # Formatear Horas Reales (Solo si existen) ---
+        formatted_real = None
+        if task.real_hours:
+            total_seconds = int(task.real_hours.total_seconds())
+            h = total_seconds // 3600
+            m = (total_seconds % 3600) // 60
+            s = total_seconds % 60
+            formatted_real = f"{h:02d}:{m:02d}:{s:02d}"
+
+        task_number_formatted = f"{task.task_number:02d}" if task.task_number else "00" #Para mostrar el id formateado a dos cifras ej. 01
+
+        base_seconds = 0
+        if task.base_hours:
+            base_seconds = int(task.base_hours.total_seconds())
+
         context = {
+            'task': task, 
+            'task_number': task_number_formatted,
             'id': task.id,
             'title': task.title,
+            'customer_name': task.project.customer.name if task.project.customer else "No Customer",
+            'project_name': task.project.name,
             'description': task.description,
             'last_updated': task.last_updated,
             'start_date': task.start_date,
@@ -324,35 +361,75 @@ def task_details(request, task_id):
             'priority': task.priority,
             'status': task.status,
             'project': task.project,
-            'assigned_to': task.assigned_to,
+            'assigned_to': task.assigned_to.all(), 
             'doc_link': task.doc_link,
+            'estimated_hours': formatted_duration, 
+            'real_hours': formatted_real,
+            'base_seconds': base_seconds,
         }    
         return render(request, 'task_details.html', context)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
     
-    
+
 @require_http_methods(["PUT"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal')
 def task_completed(request, task_id):
     try:
         task = get_object_or_404(Task, id=task_id)
-        
-        # Actualizar el estado de la tarea a "Completed" y la fecha 
-        completed_status = Status.objects.get(status='Completed')
-        task.status_id = completed_status.id
-        
-        nowDate = timezone.now().date()
-        if(task.start_date > nowDate):
-            return JsonResponse({'message': 'The start date can\'t be greather than the actual date. '}, status=400)
-        else:
-            task.end_date = nowDate
-            task.save()
-            return JsonResponse({'message': 'This task has been completed successfully!'}, status=200)
 
+        # Cargar datos del cuerpo de la petición (JSON)
+        data = json.loads(request.body)
+        real_hours_raw = data.get('real_hours')
+        doc_link = data.get('doc_link')
+        # Procesar la duración real (HH:MM:SS -> timedelta)
+        if real_hours_raw:
+            try:
+                h, m, s = map(int, real_hours_raw.split(':'))
+                task.base_hours = timedelta(hours=h, minutes=m, seconds=s)
+                task.real_hours = task.base_hours 
+            except (ValueError, IndexError):
+                return JsonResponse({'error': 'Invalid format for real hours.'}, status=400)
+        if doc_link:
+            task.doc_link = doc_link
+        # Obtener el estado "Completed"
+        try:
+            # Usamos iexact para evitar problemas de mayúsculas/minúsculas
+            completed_status = Status.objects.get(status__iexact='Completed')
+        except Status.DoesNotExist:
+            return JsonResponse({'error': 'Status "Completed" not found in database.'}, status=404)
+
+        task.status = completed_status
+        
+        # Manejo de fechas (comparación correcta)
+        now_datetime = timezone.now()
+        now_date = now_datetime.date()
+
+        # Extraemos solo la fecha para comparar
+        start_date_val = task.start_date.date() if task.start_date else None
+
+        if start_date_val > now_date:
+            return JsonResponse({
+                'error': f'The start date ({start_date_val}) can\'t be greater than the actual date ({now_date}).'
+            }, status=400)
+        
+        # Actualizar fecha de fin y guardar
+        task.end_date = now_date
+        task.save()
+        
+        return JsonResponse({'message': 'This task has been completed successfully!'}, status=200)
+    
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Invalid JSON body.'}, status=400)
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        # Devolvemos el error real al frontend 
+        return JsonResponse({
+            'error': 'Internal Server Error',
+            'details': str(e) # Solo usa 'details' en desarrollo
+        }, status=500)
+
+
 
 @require_http_methods(["GET"])
 @login_required
@@ -365,7 +442,14 @@ def edit_task(request, task_id):
                         .prefetch_related('assigned_to'),
             id=task_id
         )
-        
+        curr_hours = 0
+        curr_mins = 0
+        if task.estimated_hours:
+            total_seconds = int(task.estimated_hours.total_seconds())
+            curr_hours = total_seconds // 3600
+            curr_mins = (total_seconds % 3600) // 60
+
+
         # Variables para obtener los datos desde la base
         actual_user = request.user
         projects_list = []
@@ -394,9 +478,11 @@ def edit_task(request, task_id):
             'title': task.title,
             'description': task.description,
             'last_updated': task.last_updated,
-            'start_date': task.start_date,
-            'estimated_end_date': task.estimated_end_date,
+            'start_date_iso': task.start_date.strftime('%Y-%m-%dT%H:%M') if task.start_date else "",
+            'estimated_end_date_iso': task.estimated_end_date.strftime('%Y-%m-%dT%H:%M') if task.estimated_end_date else "",
             'end_date': task.end_date,
+            'estimated_hours_h': curr_hours, # Enviamos horas por separado
+            'estimated_hours_m': curr_mins,  # Enviamos minutos por separado
             'priority': task.priority,
             'status': task.status,
             'project': task.project,
@@ -411,16 +497,21 @@ def edit_task(request, task_id):
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
     
-    
+
+
+
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal')
 def update_task(request, task_id):
     try: 
-        if(task_id == None or task_id == ''):
-            return JsonResponse({'message': 'An error was ocurred while updating the task.'}, status=400)
+        if not task_id:
+            return JsonResponse({'message': 'An error occurred while updating the task.'}, status=400)
         
-        # Obtener los datos del formulario
+        # 1. Obtener la tarea primero
+        task = get_object_or_404(Task, id=task_id)
+        
+        # 2. Capturar datos del formulario
         title = request.POST.get('title')
         project_id = request.POST.get('project')
         description = request.POST.get('description')
@@ -430,10 +521,22 @@ def update_task(request, task_id):
         priority_id = request.POST.get('priority')
         assigned_to = request.POST.getlist('assigned_to')
         doc_link = request.POST.get('ef_link')
-        print(doc_link)
         
-        # Obtener objeto de la tarea a editar
-        task = get_object_or_404(Task, id=task_id)
+        # 3. Procesar Duración
+        duration_raw = request.POST.get('estimated_hours')
+        print(f"VALORES RECIBIDOS: Título={title}, Duración={duration_raw}")
+        if duration_raw and ':' in duration_raw:
+            try:
+                h, m, s = map(int, duration_raw.split(':'))
+                # ASIGNACIÓN DIRECTA AL CAMPO DEL MODELO
+                task.estimated_hours = timedelta(hours=h, minutes=m, seconds=s)
+                print(f"DEBUG: Objeto timedelta creado: {task.estimated_hours}")
+            except (ValueError, IndexError):
+                print("DEBUG: Error en formato, se mantiene el valor que ya tenía la DB")
+        else:
+            print("DEBUG: No se recibió duración o formato inválido, no se toca el campo")
+
+        # 4. Actualizar el resto de campos
         task.title = title
         task.project_id = project_id
         task.description = description
@@ -441,30 +544,114 @@ def update_task(request, task_id):
         task.estimated_end_date = estimated_end_date
         task.status_id = status_id
         task.priority_id = priority_id
-        task.assigned_to.set(assigned_to)
         task.doc_link = doc_link
-
-        if status_id == '9':  # Si el estado es "Completed"
-            nowDate = timezone.now().date()
-            task.end_date = nowDate
         
-        # Guardar los cambios
+        if assigned_to:
+            task.assigned_to.set(assigned_to)
+    
+        if status_id == '9':  # Completed
+            task.end_date = timezone.now().date()
+        
+        # 5. Guardar
         task.save()
         return JsonResponse({'message': 'Task updated successfully!'}, status=200)
 
     except Exception as e:
+        print(f"ERROR CRÍTICO: {str(e)}")
         return JsonResponse({'error': str(e)}, status=500)
-        
-
+    
 @require_http_methods(["DELETE"])
 @login_required
 @group_required('Panel Administrator', 'Aggregatum Internal', )
 def delete_task(request, task_id):
     try:
         task = get_object_or_404(Task, id=task_id)
-        task.delete()
-        return JsonResponse({'message': 'This task has been deleted successfully!'}, status=200)
+        try:
+            # 2. Ejecutamos el borrado
+            task.delete()
+            status = 200
+            response_data = {'status': 'success', 'message': 'Task deleted successfully'}
+        finally:
+            # 3. SIEMPRE volvemos a conectar la señal, pase lo que pase
+            post_delete.connect(update_parent_task_hours, sender=SubTask)
+            post_save.connect(update_parent_task_hours, sender=SubTask)
+
+        return JsonResponse(response_data, status=status)
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({
+            'status': 'error',
+            'details': f"Error crítico al eliminar: {str(e)}"
+        }, status=500)
+
+
+#SUBTAREAS
+@require_http_methods(["POST"])
+@login_required
+def create_subtask(request):
+    try:
+        title = request.POST.get('title')
+        parent_id = request.POST.get('parent_task')
+        description = request.POST.get('description')
+        hours = int(request.POST.get('hours', 0))
+        minutes = int(request.POST.get('minutes', 0))
+
+        parent_task = get_object_or_404(Task, id=parent_id)
+        if parent_task.status.status.lower() == "completed":
+            in_progress_status = Status.objects.get(status__iexact="In Progress")
+            parent_task.status = in_progress_status
+            parent_task.end_date = None
+            parent_task.save(update_fields=['status', 'end_date'])
+
+
+        duration = timedelta(hours=hours, minutes=minutes)
+
+        SubTask.objects.create(
+            parent_task=parent_task,
+            title=title,
+            description=description,
+            real_hours=duration
+        )
+        return JsonResponse({'status': 'success'})
+    except Exception as e:
+        # Esto nos dirá si el problema es el tipo de dato o la Signal de guardado
+        return JsonResponse({
+            'status': 'error',
+            'message': 'Error interno al crear subtarea',
+            'details': str(e)
+        }, status=500)
+
+
+
+@require_http_methods(["POST"])
+@login_required
+def subtask_completed(request, subtask_id):
+    try:
+        subtask = get_object_or_404(SubTask, id=subtask_id)
+        data = json.loads(request.body)
         
+        subtask.is_completed = data.get('is_completed', False)
+        subtask.save()
+
+        parent = subtask.parent_task
+        parent.refresh_from_db()
+
+        # Calculamos progreso
+        total = parent.subtasks.count()
+        completed = parent.subtasks.filter(is_completed=True).count()
+        progress_val = (completed / total * 100) if total > 0 else 0
+
+        # Enviamos las horas como número (float) para el JS
+        # Si parent.real_hours es timedelta, usamos total_seconds()
+        # Si ya es decimal/float, lo enviamos directo
+        h_val = parent.real_hours
+        if isinstance(h_val, timedelta):
+            h_val = h_val.total_seconds() / 3600
+
+        return JsonResponse({
+            'status': 'success',
+            'progress': progress_val,
+            'real_hours': float(h_val)
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
