@@ -273,7 +273,21 @@ document.addEventListener("DOMContentLoaded", function () {
     if (descriptionElement) {
       descriptionElement.textContent = ticket.description;
     }
+    // Actualizar doc_link
+    const docContainer = document.querySelector(".doc-container");
 
+    if (docContainer) {
+      if (ticket.doc_link) {
+        docContainer.innerHTML = `
+          <a href="${ticket.doc_link}" target="_blank" class="doc-badge">
+            <i class='bx bx-file'></i>
+            <span>DOCUMENTS</span>
+          </a>
+        `;
+      } else {
+        docContainer.innerHTML = `<span class="no-doc">No document available</span>`;
+      }
+    }
     // Actualizar usuarios asignados
     const assignedUsersContainer = document.querySelector(
       ".assigned-users-list",
@@ -416,23 +430,52 @@ document.addEventListener("DOMContentLoaded", function () {
         });
       });
   }
+  // function confirmClose(ticketId) {
+  //   Swal.fire({
+  //     title: "Close ticket?",
+  //     text: "This action cannot be undone.",
+  //     icon: "warning",
+  //     showCancelButton: true,
+  //     confirmButtonColor: "#d33",
+  //     cancelButtonColor: "#3085d6",
+  //     confirmButtonText: "Yes, close it",
+  //     cancelButtonText: "Cancel",
+  //   }).then((result) => {
+  //     if (result.isConfirmed) {
+  //       // Ejecutar el close
+  //       closeTicket(ticketId);
+  //     }
+  //   });
+  // }
   function confirmClose(ticketId) {
+  // Obtener doc_link del panel actual
+  const docContainer = document.querySelector(".doc-container");
+  const hasDoc = docContainer && docContainer.querySelector("a");
+
+  if (!hasDoc) {
     Swal.fire({
-      title: "Close ticket?",
-      text: "This action cannot be undone.",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
-      confirmButtonText: "Yes, close it",
-      cancelButtonText: "Cancel",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        // Ejecutar el close
-        closeTicket(ticketId);
-      }
+      title: "Missing document",
+      text: "You must attach a document before closing the ticket.",
     });
+    return;
   }
+
+  Swal.fire({
+    title: "Close ticket?",
+    text: "This action cannot be undone.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: "#d33",
+    cancelButtonColor: "#3085d6",
+    confirmButtonText: "Yes, close it",
+    cancelButtonText: "Cancel",
+  }).then((result) => {
+    if (result.isConfirmed) {
+      closeTicket(ticketId);
+    }
+  });
+}
   function closeTicket(ticketId) {
     fetch(`close_ticket/${ticketId}/`, {
       method: "POST",
@@ -442,9 +485,14 @@ document.addEventListener("DOMContentLoaded", function () {
           .value,
       },
     })
-      .then((response) => {
-        if (!response.ok) throw new Error("Error closing ticket");
-        return response.json();
+      .then(async (response) => {
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Error closing ticket");
+        }
+
+        return data;
       })
       .then((data) => {
         Swal.fire({
