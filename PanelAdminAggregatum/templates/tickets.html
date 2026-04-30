@@ -143,11 +143,15 @@
           </div>
           <div class="info-row">
             <div class="info-label">Google Drive link for Document:</div>
-            <div class="info-value">
-              <a href="{{ doc_link }}" target="_blank" class="doc-badge">
-                      <i class='bx bx-file'></i>
-                      <span>DOCUMENTS</span>
-              </a>
+            <div class="info-value doc-container">
+              {% if ticket_list.0.doc_link %}
+                <a href="{{ ticket_list.0.doc_link }}" target="_blank" class="doc-badge">
+                  <i class='bx bx-file'></i>
+                  <span>DOCUMENTS</span>
+                </a>
+              {% else %}
+                <span class="no-doc">No document available</span>
+              {% endif %}
             </div>
                     
             <!-- <div class="info-value">{% if ticket_list.0.end_datetime %}{{ ticket_list.0.end_datetime }}{% else %}Not defined{% endif %}</div> -->
