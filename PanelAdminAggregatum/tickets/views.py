@@ -68,6 +68,7 @@ def home(request):
                 'assigned_to': members_assigned,
                 'project': t.project.name,
                 'last_updated': t.last_updated,
+                'doc_link': t.doc_link,
             }
             data.append(ticket_info)
         return data
@@ -406,6 +407,7 @@ def edit_ticket(request, ticket_id):
         ticket  = get_object_or_404(Ticket, id=ticket_id)
         context = {
             'ticket': ticket,
+            'doc_link': ticket.doc_link,
             "projects": Project.objects.all(),
             "priorities": Priority.objects.all(),
             "statuses": Status.objects.all(),
@@ -424,6 +426,7 @@ def update_ticket(request, ticket_id):
     try:
         ticket.title = request.POST.get("title")
         ticket.description = request.POST.get("description")
+        ticket.doc_link = request.POST.get('ef_link')
 
         # Project (FK)
         project_id = request.POST.get("project")
@@ -470,6 +473,10 @@ def close_ticket(request, ticket_id):
     try:
         # Obtener el proyecto por ID
         ticket = get_object_or_404(Ticket, id=ticket_id)
+        if not ticket.doc_link:
+            return JsonResponse({
+                'error': 'You must attach a document before closing the ticket.'
+            }, status=400)
         closed_status = Status.objects.get(status='Closed', category='ticket')
         ticket.status = closed_status
         #ticket.end_datetime = timezone.now()  # opcional 
