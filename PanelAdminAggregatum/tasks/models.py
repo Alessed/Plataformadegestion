@@ -39,6 +39,7 @@ class Task(models.Model):
     priority = models.ForeignKey(Priority, verbose_name=_('Priority'), on_delete=models.CASCADE)
     status = models.ForeignKey(Status, verbose_name=_('Status'), on_delete=models.CASCADE)
     project = models.ForeignKey(Project, verbose_name=_('Project'), on_delete=models.CASCADE)
+    customer = models.ForeignKey('projects.Customer', verbose_name=_('Sub-Customer'), on_delete=models.SET_NULL, null=True,  blank=True)
     assigned_to = models.ManyToManyField(User, verbose_name=_('Assigned To'), blank=True)   
     estimated_hours = models.DurationField(_('Estimated Duration'),null=True,blank=True,help_text=_('Estimated task duration'))
     base_hours = models.DurationField(_('Base Duration'),default=timedelta(0),help_text=_('Initial manually entered duration'))

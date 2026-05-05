@@ -2,7 +2,7 @@
  * LÓGICA EXCLUSIVA DE SUBTAREAS
  */
 
-// Funciones globales para el modal (deben estar fuera del DOMContentLoaded)
+// Funciones globales para el modal
 function openSubtaskModal() {
   const modal = document.getElementById("subtaskModal");
   if (modal) modal.style.display = "block";
@@ -43,7 +43,6 @@ async function subtaskCompletedAction(subtaskId, isChecked) {
           : card.classList.remove("is-completed");
       }
 
-      // Actualizar total en Timeline si existe el elemento
       const realHoursDisplay = document.querySelector(".real-hours-value");
       if (realHoursDisplay) realHoursDisplay.textContent = data.real_hours;
     }
@@ -61,7 +60,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const baseSeconds = parseInt(addSubBtn.dataset.baseSeconds) || 0;
 
     if (baseSeconds === 0) {
-      // Bloque visual
       addSubBtn.style.opacity = "0.5";
       addSubBtn.style.cursor = "not-allowed";
 
@@ -82,10 +80,31 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  // Submit Subtask
+  // Submit Subtask con Validación de Tiempo
   if (subtaskForm) {
     subtaskForm.addEventListener("submit", function (e) {
       e.preventDefault();
+
+      const hours = parseInt(this.querySelector('[name="hours"]').value) || 0;
+      const minutes =
+        parseInt(this.querySelector('[name="minutes"]').value) || 0;
+
+      // --- VALIDACIÓN CON CIERRE DE MODAL ---
+      if (hours === 0 && minutes === 0) {
+        // Primero cerramos el formulario para limpiar la pantalla
+        closeSubtaskModal();
+
+        // Luego mostramos la alerta de error
+        Swal.fire({
+          icon: "warning",
+          title: "Time Required",
+          text: "Please enter a valid duration (hours or minutes) for the subtask.",
+          confirmButtonColor: "#8dbc29",
+        });
+        return; // Detiene el envío
+      }
+      // --------------------------------------
+
       const formData = new FormData(this);
 
       fetch("/tasks/subtask/create/", {
@@ -97,16 +116,21 @@ document.addEventListener("DOMContentLoaded", function () {
       })
         .then(async (res) => {
           const data = await res.json();
-          if (!res.ok) throw new Error(data.details || "Server Error");
+          if (!res.ok) {
+            // Si el servidor responde con error (ej. 400), también cerramos el modal antes de la alerta
+            closeSubtaskModal();
+            throw new Error(data.details || data.message || "Server Error");
+          }
           return data;
         })
         .then(() => {
           closeSubtaskModal();
-          Swal.fire("Saved!", "Subtask added.", "success").then(() =>
-            location.reload(),
+          Swal.fire("Saved!", "Subtask added successfully.", "success").then(
+            () => location.reload(),
           );
         })
         .catch((err) => {
+          // El catch maneja tanto errores de red como los lanzados en el .then
           Swal.fire("Error", err.message, "error");
         });
     });
