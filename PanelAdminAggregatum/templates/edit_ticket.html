@@ -123,6 +123,17 @@
                                    value="{{ ticket.end_datetime|date:'Y-m-d\\TH:i' }}">
                         </div>
                     </div>
+                    <div class="form-group">
+                        <label for="ef_link">Google Drive link for Document</label>
+                        {% if doc_link %}
+                        <input type="url" id="ef_link" name="ef_link"
+                            placeholder="https://drive.google.com/..." value="{{ doc_link }}">
+                        {% endif %}
+                        {% if not doc_link %}
+                        <input type="url" id="ef_link" name="ef_link"
+                            placeholder="https://drive.google.com/...">
+                        {% endif %}
+                    </div>
                 </div>
 
                 <!-- ASSIGNED USERS -->
