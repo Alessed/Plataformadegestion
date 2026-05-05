@@ -6,6 +6,17 @@ from .models import SubTask
 
 
 @receiver(post_save, sender=SubTask)
+def reopen_task_on_new_subtask(sender, instance, created, **kwargs):
+    if created: # Solo cuando se crea una subtask nueva
+        task = instance.parent_task
+        # Si la tarea está en "Completed" (asumiendo ID 9)
+        if task.status_id == 9: 
+            # Cambiamos a "In Progress" (asumiendo ID 7, verifica tus IDs)
+            task.status_id = 7 
+            task.end_date = None # Limpiamos fecha de fin
+            task.save(update_fields=['status', 'end_date'])
+
+@receiver(post_save, sender=SubTask)
 @receiver(post_delete, sender=SubTask)
 def update_parent_task_hours(sender, instance, **kwargs):
     try:

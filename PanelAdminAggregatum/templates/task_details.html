@@ -20,7 +20,12 @@
                 <div class="task-header-container">
                     <div class="customer-row">
                         <h4 class="customer-label">
-                            <i class='bx bx-user'></i> {{ customer_name }}
+                            <i class='bx bx-user'></i> 
+                            {{ parent_customer }} 
+                            {% if sub_customer %}
+                                <span class="separator"> | </span> 
+                                <span class="sub-name">{{ sub_customer }}</span> 
+                            {% endif %}
                         </h4>
                     </div>
                     <div class="title-status-row">

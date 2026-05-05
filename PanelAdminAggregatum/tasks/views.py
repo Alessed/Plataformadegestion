@@ -176,8 +176,11 @@ def add_task(request):
         members_list = []
         
         # Obtener los estatus relacionados con las tareas
-        status_list = list(Status.objects.filter(category='task').values('id', 'status'))
-            
+        status_list = list(
+            Status.objects.filter(category='task')
+            .exclude(status__iexact='Completed')  # Excluye "Completed", "completed", etc.
+            .values('id', 'status')
+        )            
         # Obtener las prioridades
         priority_list = list(Priority.objects.all().values('id','priority'))
             
@@ -204,6 +207,7 @@ def create_task(request):
     # Obtener los datos del formulario
     title = request.POST.get('title')
     project_id = request.POST.get('project')
+    customer_id = request.POST.get('customer')
     description = request.POST.get('description')
     start_date = request.POST.get('start_date')
     estimated_end_date = request.POST.get('estimated_end_date')
@@ -227,6 +231,7 @@ def create_task(request):
         task = Task.objects.create(
             title=title,
             project_id=project_id,
+            customer_id=customer_id,
             description=description,
             start_date=start_date,
             estimated_end_date=estimated_end_date,
@@ -315,7 +320,7 @@ def create_task(request):
 def task_details(request, task_id):
     try:
         task = get_object_or_404(
-            Task.objects.select_related('status', 'priority', 'project', 'project__customer') #project__customer para traer el nombre del cliente
+            Task.objects.select_related('status', 'priority', 'project', 'project__customer', 'customer') #project__customer para traer el nombre del cliente
                         .prefetch_related('assigned_to'),
             id=task_id
         )
@@ -345,13 +350,14 @@ def task_details(request, task_id):
         base_seconds = 0
         if task.base_hours:
             base_seconds = int(task.base_hours.total_seconds())
-
+        
         context = {
             'task': task, 
             'task_number': task_number_formatted,
             'id': task.id,
             'title': task.title,
-            'customer_name': task.project.customer.name if task.project.customer else "No Customer",
+            'parent_customer': task.project.customer.name,
+            'sub_customer': task.customer.name if task.customer else None, 
             'project_name': task.project.name,
             'description': task.description,
             'last_updated': task.last_updated,
@@ -549,9 +555,16 @@ def update_task(request, task_id):
         if assigned_to:
             task.assigned_to.set(assigned_to)
     
-        if status_id == '9':  # Completed
-            task.end_date = timezone.now().date()
+        if status_id == '9' and (not task.real_hours or task.real_hours == timedelta(0)):
+            return JsonResponse({
+                'error': 'The task cannot be completed without real time records.'
+            }, status=400)
         
+        if status_id == '9':
+            task.end_date = timezone.now().date()
+        else:
+            # Si cambian de "Completed" a otro estado, limpiamos la fecha de fin
+            task.end_date = None
         # 5. Guardar
         task.save()
         return JsonResponse({'message': 'Task updated successfully!'}, status=200)
@@ -586,6 +599,8 @@ def delete_task(request, task_id):
 
 
 #SUBTAREAS
+# En tasks/views.py
+
 @require_http_methods(["POST"])
 @login_required
 def create_subtask(request):
@@ -593,16 +608,29 @@ def create_subtask(request):
         title = request.POST.get('title')
         parent_id = request.POST.get('parent_task')
         description = request.POST.get('description')
-        hours = int(request.POST.get('hours', 0))
-        minutes = int(request.POST.get('minutes', 0))
+        
+        # Capturamos los valores, si no vienen los tratamos como None para la validación
+        h_raw = request.POST.get('hours')
+        m_raw = request.POST.get('minutes')
 
+        # VALIDACIÓN DE CAMPOS REQUERIDOS
+        if not h_raw or not m_raw or (int(h_raw) == 0 and int(m_raw) == 0):
+            return JsonResponse({
+                'status': 'error',
+                'message': 'Validación fallida',
+                'details': 'Debes ingresar una duración válida (horas y minutos).'
+            }, status=400)
+
+        hours = int(h_raw)
+        minutes = int(m_raw)
         parent_task = get_object_or_404(Task, id=parent_id)
+
+        # Lógica de re-apertura automática
         if parent_task.status.status.lower() == "completed":
             in_progress_status = Status.objects.get(status__iexact="In Progress")
             parent_task.status = in_progress_status
             parent_task.end_date = None
             parent_task.save(update_fields=['status', 'end_date'])
-
 
         duration = timedelta(hours=hours, minutes=minutes)
 
@@ -614,7 +642,6 @@ def create_subtask(request):
         )
         return JsonResponse({'status': 'success'})
     except Exception as e:
-        # Esto nos dirá si el problema es el tipo de dato o la Signal de guardado
         return JsonResponse({
             'status': 'error',
             'message': 'Error interno al crear subtarea',

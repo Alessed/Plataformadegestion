@@ -7,45 +7,64 @@ document.addEventListener("DOMContentLoaded", function () {
     completedBtn.addEventListener("click", async function (e) {
       e.preventDefault();
 
-      // Si está visualmente deshabilitado, no hacer nada
       if (this.classList.contains("disabled")) return;
 
       const taskId = this.getAttribute("data-task-id");
       const baseSeconds = parseInt(this.getAttribute("data-base-seconds")) || 0;
 
-      console.log("Base Seconds:", baseSeconds);
-
       let formValues = null;
 
-      //  PRIMER CIERRE
+      // PRIMER CIERRE
       if (baseSeconds === 0) {
         const { value } = await Swal.fire({
           title: "Complete Task",
           icon: "info",
           html: `
-          <div style="text-align:left; margin-bottom:10px;">
-            <label style="font-weight:600;">Actual time taken</label>
-          </div>
-          <div style="display:flex; gap:10px; justify-content:center;">
-            <input id="swal-hours" class="swal2-input" type="number" placeholder="Hours" min="0">
-            <input id="swal-mins" class="swal2-input" type="number" placeholder="Minutes" min="0" max="59">
-          </div>
-          <div style="margin-top:15px;">
-            <input id="swal-doc-link" class="swal2-input" type="url" placeholder="Google Drive Link (optional)">
+          <div style="text-align: left; max-width: 90%; margin: 0 auto;">
+            <label style="font-weight: 600; display: block; margin-bottom: 8px; color: #333;">
+              Actual time taken
+            </label>
+            <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 20px;">
+              <div style="flex: 1;">
+                <label style="font-size: 12px; color: #666; display: block; margin-bottom: 4px;">Hours</label>
+                <input id="swal-hours" class="swal2-input" type="number" value="0" min="0" style="width: 100%; margin: 0;">
+              </div>
+              <div style="flex: 1;">
+                <label style="font-size: 12px; color: #666; display: block; margin-bottom: 4px;">Minutes</label>
+                <input id="swal-mins" class="swal2-input" type="number" value="0" min="0" max="59" style="width: 100%; margin: 0;">
+              </div>
+            </div>
+            
+            <label style="font-weight: 600; display: block; margin-bottom: 8px; color: #333;">
+              Documentation Link
+            </label>
+            <input id="swal-doc-link" class="swal2-input" type="url" placeholder="Paste Google Drive URL here" style="width: 100%; margin: 0;">
           </div>
         `,
-          confirmButtonText: "Complete",
+          customClass: {
+            confirmButton: "swal-confirm-button-custom",
+          },
+          confirmButtonText: "Complete Task",
           confirmButtonColor: "#8dbc29",
           showCancelButton: true,
+          cancelButtonText: "Cancel",
           focusConfirm: false,
           preConfirm: () => {
             const h = document.getElementById("swal-hours").value || 0;
             const m = document.getElementById("swal-mins").value || 0;
+            const link = document.getElementById("swal-doc-link").value;
 
             return {
               real_hours: `${h}:${m}:00`,
-              doc_link: document.getElementById("swal-doc-link").value,
+              doc_link: link,
             };
+          },
+          didOpen: () => {
+            // Ajustes finos para quitar márgenes automáticos de SweetAlert que rompen el diseño
+            const inputs = document.querySelectorAll(".swal2-input");
+            inputs.forEach((input) => {
+              input.style.boxSizing = "border-box";
+            });
           },
         });
 

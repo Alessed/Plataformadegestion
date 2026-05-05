@@ -153,8 +153,11 @@ document.addEventListener("DOMContentLoaded", function () {
         if (response.status === 400) {
           const data = await response.json();
           await Swal.fire({
-            title: "Something went wrong!",
-            text: data.message,
+            title: "Time Required",
+            text:
+              data.message ||
+              data.error ||
+              "The task cannot be completed without real time records.",
             icon: "error",
           });
           return;
