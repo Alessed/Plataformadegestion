@@ -14,7 +14,7 @@ from django.conf import settings
 from django.http import Http404
 from django.db.models import Q
 from django.contrib import messages
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 
 def parse_duration(value):
@@ -193,7 +193,8 @@ def create_project(request):
         print(subcustomers)
 
         description = request.POST.get('description')
-        start_date = request.POST.get('start_date')
+        start_date_str = request.POST.get('start_date')
+        start_date = datetime.strptime(start_date_str, "%Y-%m-%d").date()
         estimated_duration = request.POST.get("estimated_duration")
         print(estimated_duration)
         if estimated_duration:
@@ -259,7 +260,7 @@ def create_project(request):
                 }
 
             # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
-            subject = f"PROYECTO #{project.id}"
+            subject = f"PROYECTO {project.name}"
             message = render_to_string('email_project.html', data)  # Carga la plantilla y la personaliza
                 # Crear el mensaje de correo electrónico
             email = EmailMessage(
