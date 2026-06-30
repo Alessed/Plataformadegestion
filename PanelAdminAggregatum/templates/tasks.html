@@ -16,7 +16,15 @@
           <div class="view-toggle">
             <i class='bx bx-calendar-week calendar-view active'></i>
             <i class='bx bx-list-ul list-view'></i>
+            
           </div>
+          <!-- NUEVO: Botón de Historial (Switch) -->
+            <a href="?show_history={% if show_history %}false{% else %}true{% endif %}" 
+              class="history-btn {% if show_history %}active{% endif %}"
+              title="{% if show_history %}Hide completed projects{% else %}Show completed projects{% endif %}">
+                <i class='bx {% if show_history %}bx-archive-out{% else %}bx-archive-in{% endif %}'></i>
+                <span>{% if show_history %}History: ON{% else %}History: OFF{% endif %}</span>
+            </a>
         </div>
         
         <div class="search-container">
@@ -58,7 +66,7 @@
   <h3>Timeline</h3>
   
   {% for project_name, tasks in grouped_tasks.items %}
-    <div class="project-group-separator">
+    <div class="project-group-separator" id="project-{{ project_name|slugify }}">
         <h4>
             <i class='bx bx-folder-open'></i> {{ project_name }}
             <span class="task-count-badge">{{ tasks|length }} Tasks</span>
@@ -68,7 +76,7 @@
     <div class="timeline-container">
       {% for task in tasks %}
       <div class="timeline-item priority-{{task.priority}}"> 
-        <div class="timeline-point"></div>
+        
         <div class="timeline-content">
           <div class="task-header">
             <h4 class="task-number">#{{ task.task_number|stringformat:"02d" }}</h4>

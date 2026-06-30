@@ -10,4 +10,5 @@ urlpatterns = [
     path('change_activity/<int:project_id>/', views.change_activity, name='change_activity'),
     path('edit/<int:project_id>/', views.edit_project, name='edit_project'),
     path('update/<int:project_id>/', views.update_project, name='update_project'),
+    path('complete/<int:project_id>/', views.complete_project, name='complete_project'),
 ]

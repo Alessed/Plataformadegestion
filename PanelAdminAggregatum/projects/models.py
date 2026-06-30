@@ -4,6 +4,7 @@ from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import User
 from teams.models import Team
 from decimal import Decimal
+from datetime import timedelta
 
 MESES_ES = {
     1: "ENERO",
@@ -81,6 +82,18 @@ class Project(models.Model):
     null=True,
     blank=True,
     help_text=_('Estimated project duration')
+    )
+
+    total_estimated_tasks = models.DurationField(
+        _('Total Tasks Estimation'),
+        default=timedelta(0),
+        help_text=_('Current sum of all tasks estimated durations')
+    )
+
+    total_real_hours = models.DurationField(
+        _('Total Real Duration'),
+        default=timedelta(0),
+        help_text=_('Current sum of all tasks real durations')
     )
 
     created_at = models.DateTimeField(_('Created At'), auto_now_add=True)
@@ -172,5 +185,21 @@ class Project(models.Model):
 
         return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
     
+    def total_real_hms(self):
+        """Devuelve el total real de tareas en formato HH:MM:SS"""
+        return self._format_timedelta(self.total_real_hours)
+
+    def total_estimated_tasks_hms(self):
+        """Devuelve el total estimado de tareas en formato HH:MM:SS"""
+        return self._format_timedelta(self.total_estimated_tasks)
     
 
+    def _format_timedelta(self, td):
+        """Función auxiliar para formatear cualquier objeto timedelta"""
+        if not td:
+            return "00:00:00"
+        total_seconds = int(td.total_seconds())
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        seconds = total_seconds % 60
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"

@@ -77,6 +77,7 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
 def home(request):
     try:
         user = request.user
+        show_history = request.GET.get('show_history') == 'true'
         task_list = []
         
         # Panel Administrador
@@ -99,6 +100,18 @@ def home(request):
         else:
             return render(request, 'home.html')
         
+
+
+        # --- LÓGICA DE FILTRADO PARA EL HISTORIAL ---
+        if show_history:
+            # MODO ARCHIVO: Solo proyectos que ya cerramos
+            tasks_query = tasks_query.filter(project__active=False)
+        else:
+            # MODO TRABAJO: Solo proyectos vivos    
+            tasks_query = tasks_query.filter(project__active=True)
+
+        tasks_query = tasks_query.order_by('project__name', 'task_number')
+
         tasks_count = {
             'all_tasks': tasks_query.count(),
             'not_started': tasks_query.filter(status=6).count(),
@@ -117,6 +130,7 @@ def home(request):
         context = {
             'grouped_tasks': dict(grouped_tasks), # Convertimos a dict normal para el template
             'tasks_count': tasks_count,
+            'show_history': show_history, # Enviamos el estado al template
         }
         return render(request, 'tasks.html', context)
     
@@ -405,7 +419,7 @@ def task_completed(request, task_id):
         # Obtener el estado "Completed"
         try:
             # Usamos iexact para evitar problemas de mayúsculas/minúsculas
-            completed_status = Status.objects.get(status__iexact='Completed')
+            completed_status = Status.objects.get(status__iexact='Completed', category='task')
         except Status.DoesNotExist:
             return JsonResponse({'error': 'Status "Completed" not found in database.'}, status=404)
 

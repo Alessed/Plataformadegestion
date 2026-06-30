@@ -14,7 +14,8 @@
 /* Header simplificado */
 .projects-header {
   margin-bottom: 2rem;
-  position: relative; /* Añadido para posicionar el panel de filtros */
+  position: relative;
+  /* Añadido para posicionar el panel de filtros */
 }
 
 .header-top {
@@ -72,7 +73,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  position: relative; 
+  position: relative;
 }
 
 .filters-btn {
@@ -185,7 +186,8 @@
   margin-top: 1rem;
 }
 
-.apply-filters-btn, .reset-filters-btn {
+.apply-filters-btn,
+.reset-filters-btn {
   padding: 0.5rem 1rem;
   border: none;
   border-radius: 6px;
@@ -360,6 +362,7 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -443,6 +446,13 @@
   color: rgb(185, 13, 13);
 }
 
+.project-status.execution {
+  background-color: rgba(255, 165, 0, 0.15);
+  color: orange;
+}
+
+
+
 .project-actions i {
   font-size: 1.2rem;
   color: var(--text-color);
@@ -504,12 +514,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.4) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.4) 50%,
+      rgba(255, 255, 255, 0) 100%);
   animation: shimmer 2s infinite;
 }
 
@@ -518,6 +526,7 @@
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(100%);
   }
@@ -699,7 +708,7 @@
   .projects-dashboard-horizontal .stat-card {
     flex: 1 1 180px;
   }
-  
+
   .projects-list.list-mode .project-card {
     grid-template-columns: 1fr 120px 150px 150px auto;
   }
@@ -709,12 +718,12 @@
   .projects-dashboard-horizontal {
     flex-wrap: wrap;
   }
-  
+
   .projects-dashboard-horizontal .stat-card {
     flex: 1 1 calc(50% - 0.5rem);
     margin-bottom: 1rem;
   }
-  
+
   .projects-list.list-mode .project-card {
     grid-template-columns: 1fr 100px 120px 120px auto;
     font-size: 0.9rem;
@@ -725,47 +734,47 @@
   .projects-container {
     padding: 1.5rem;
   }
-  
+
   .search-filters {
     flex-direction: column;
     gap: 1rem;
     align-items: stretch;
   }
-  
+
   .search-container {
     width: 100%;
   }
-  
+
   .filter-options {
     justify-content: space-between;
   }
-  
+
   .projects-list.list-mode .project-card {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto auto;
     gap: 12px;
   }
-  
+
   .projects-list.list-mode .card-top {
     grid-column: 1 / -1;
     grid-row: 1;
   }
-  
+
   .projects-list.list-mode .project-title {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  
+
   .projects-list.list-mode .project-progress {
     grid-column: 1;
     grid-row: 3;
   }
-  
+
   .projects-list.list-mode .project-details {
     grid-column: 2;
     grid-row: 3;
   }
-  
+
   .projects-list.list-mode .project-team {
     grid-column: 1 / -1;
     grid-row: 4;
@@ -776,29 +785,29 @@
   .projects-container {
     padding: 1rem;
   }
-  
+
   .header-top {
     margin-top: 2rem;
     flex-direction: column;
     align-items: flex-start;
     gap: 1rem;
   }
-  
+
   .projects-dashboard-horizontal .stat-card {
     flex: 1 1 100%;
   }
-  
+
   .add-project-btn {
     width: 100%;
     justify-content: center;
   }
-  
+
   .filters-panel {
     width: 100%;
     left: 0;
     right: 0;
   }
-  
+
   .projects-list.list-mode .project-card {
     display: flex;
     flex-direction: column;
