@@ -251,8 +251,50 @@
   color: white;
 }
 
+
+
+.filter-actions-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  background-color: #fff;
+  color: #666;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.history-btn i {
+  font-size: 18px;
+}
+
+/* Estado cuando el historial está activado (ON) */
+.history-btn.active {
+  background-color: #e8f4fd;
+  border-color: #2196f3;
+  color: #2196f3;
+  box-shadow: 0 2px 4px rgba(33, 150, 243, 0.1);
+}
+
+.history-btn:hover {
+  background-color: #f5f5f5;
+  transform: translateY(-1px);
+}
+
+
 /* Resumen de tareas */
 .tasks-summary {
+  margin-top: 3rem;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -448,37 +490,6 @@
   }
 }
 
-.timeline-point {
-  position: absolute;
-  left: -2.5rem;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background-color: var(--primary-color);
-  border: 2px solid white;
-  box-shadow: 0 0 0 2px var(--primary-color-light);
-  z-index: 1;
-}
-
-.priority-urgent .timeline-point {
-  background-color: #e74c3c;
-  box-shadow: 0 0 0 2px rgba(231, 76, 60, 0.3);
-}
-
-.priority-high .timeline-point {
-  background-color: #f39c12;
-  box-shadow: 0 0 0 2px rgba(243, 156, 18, 0.3);
-}
-
-.priority-medium .timeline-point {
-  background-color: #3498db;
-  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.3);
-}
-
-.priority-low .timeline-point {
-  background-color: #2ecc71;
-  box-shadow: 0 0 0 2px rgba(46, 204, 113, 0.3);
-}
 
 .timeline-content {
   background-color: var(--sidebar-color);

@@ -4,16 +4,23 @@ from .models import Project, Customer
 # Register your models here.
 class ProjectAdmin(admin.ModelAdmin):
     ordering = ['id']
-    list_display = ('id', 'name', 'end_date',
-                    'customer', 'active', 'team', 'status')
+    # Añadimos los nuevos totales a la lista principal
+    list_display = ('id', 'name', 'customer', 'total_estimated_tasks', 'total_real_hours', 'active', 'status')
     list_filter = ('customer', 'team', 'status')
     search_fields = ('name', 'description')
     list_per_page = 15
-    readonly_fields = ('name',)
+    
+    # Marcamos los totales como solo lectura para proteger la integridad de las Signals
+    readonly_fields = ('name', 'total_estimated_tasks', 'total_real_hours')
     filter_horizontal = ('sub_customers',)
+
     fieldsets = (
         ('Main Information', {
-            'fields': ('name', 'description','project_type', 'customer','sub_customers','estimated_hours', 'active', 'team', 'status', 'external_users'),
+            'fields': ('name', 'description', 'project_type', 'customer', 'sub_customers', 'estimated_hours', 'active', 'team', 'status', 'external_users'),
+        }),
+        # Nueva sección para ver los tiempos sumados por las señales
+        ('Time Metrics', {
+            'fields': ('total_estimated_tasks', 'total_real_hours'),
         }),
         ('Dates', {
             'fields': ('start_date', 'end_date'),

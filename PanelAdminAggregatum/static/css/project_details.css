@@ -8,21 +8,21 @@
 }
 
 .project-section {
-  font-family: 'Inter', sans-serif;
+    font-family: 'Inter', sans-serif;
 }
 
 .project-container {
-  margin: 0 0;
-  padding: 2rem;
-  max-width: 2100px;
+    margin: 0 0;
+    padding: 2rem;
+    max-width: 2100px;
 }
-  
+
 /* Header estilo */
 .project-header {
     margin-bottom: 1.5rem;
     position: relative;
 }
-  
+
 .header-top {
     display: flex;
     justify-content: space-between;
@@ -31,7 +31,7 @@
     margin-bottom: 1rem;
     width: 100%;
 }
-  
+
 .header-top h2 {
     color: var(--text-color);
     font-size: 1.8rem;
@@ -210,33 +210,33 @@
     min-height: 1.8rem;
     box-sizing: border-box;
     vertical-align: top;
-    line-height: 1.2; 
+    line-height: 1.2;
     backdrop-filter: blur(5px);
 }
 
-.project-status.execution { 
-    background-color: rgba(255, 166, 0, 0.774); 
-    color: white; 
-} 
+.project-status.execution {
+    background-color: rgba(255, 166, 0, 0.774);
+    color: white;
+}
 
-.project-status.planning { 
-  background-color: rgba(1, 138, 1, 0.853); 
-  color: white; 
-} 
+.project-status.planning {
+    background-color: rgba(1, 138, 1, 0.853);
+    color: white;
+}
 
-.project-status.monitoring { 
-  background-color: rgba(0, 149, 255, 0.877); 
-  color: white; 
-} 
+.project-status.monitoring {
+    background-color: rgba(0, 149, 255, 0.877);
+    color: white;
+}
 
-.project-status.closed { 
-  background-color: rgba(100, 100, 100, 0.984); 
-  color: white; 
-} 
+.project-status.closed {
+    background-color: rgba(100, 100, 100, 0.984);
+    color: white;
+}
 
-.project-status.archived { 
-  background-color: rgb(152, 2, 2); 
-  color: white; 
+.project-status.archived {
+    background-color: rgb(152, 2, 2);
+    color: white;
 }
 
 .active-indicator {
@@ -255,7 +255,7 @@
     color: var(--primary-color);
 }
 
-.active-indicator.inactive span{
+.active-indicator.inactive span {
     color: #b11200;
 }
 
@@ -396,11 +396,13 @@
 }
 
 .status-badge.status-monitoring i {
-    color: rgb(0, 120, 212);;
+    color: rgb(0, 120, 212);
+    ;
 }
 
 .status-badge.status-closed i {
-    color: rgb(80, 80, 80);;
+    color: rgb(80, 80, 80);
+    ;
 }
 
 .status-badge.status-archived i {
@@ -499,6 +501,13 @@
     transform: translateY(-2px);
 }
 
+.complete-project-btn:hover {
+    transform: translateY(-2px);
+}
+
+.view-tasks-btn:hover {
+    transform: translateY(-2px);
+}
 
 /* Documentation */
 .docs-container {
@@ -530,6 +539,50 @@
     background-color: var(--primary-color-light);
     transform: translateY(-2px);
 }
+
+
+/* Contenedor del sello de finalización */
+.status-badge-final {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    background-color: #f1f3f5;
+    /* Gris muy claro y limpio */
+    border: 2px dashed #adb5bd;
+    /* Efecto de borde tipo "cupón" o "archivo" */
+    border-radius: 12px;
+    color: #495057;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: default;
+    /* Quita la mano de clic */
+    user-select: none;
+    /* Evita que el texto se sombree por error */
+    transition: all 0.3s ease;
+    height: fit-content;
+    align-self: center;
+}
+
+/* El icono de candado */
+.status-badge-final i {
+    font-size: 1.2rem;
+    color: #6c757d;
+    /* Gris acero */
+}
+
+/* Un pequeño efecto al pasar el mouse (sin ser botón) */
+.status-badge-final:hover {
+    background-color: #e9ecef;
+    border-color: #868e96;
+}
+
+/* Opcional: Si quieres que el icono brille un poco para resaltar el cierre */
+.status-badge-final i.bxs-lock-alt {
+    color: #f39c12;
+    /* Un toque de naranja/oro para el candado */
+}
+
 
 
 /* Responsive */

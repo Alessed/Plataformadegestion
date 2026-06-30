@@ -37,6 +37,7 @@ def home(request):
     try:
         user = request.user
         project_list = []
+        
 
         def get_progress(project_id):
             try:
@@ -326,6 +327,8 @@ def project_details(request, project_id):
         'groups': user.groups.all(),
         'doc_link': project.doc_link,
         'estimated_hours':project.estimated_hours_hms(),
+        'total_estimated_tasks': project.total_estimated_tasks_hms(), # Suma de tareas
+        'total_real_hours': project.total_real_hms(), # Tiempo real acumulado
     }
 
     return render(request, 'project_details.html', context)
@@ -343,17 +346,24 @@ def delete_project(request, project_id):
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
     
-@require_http_methods(["UPDATE"])
+@require_http_methods(["UPDATE", "PUT"]) # UPDATE suele mapear a PUT en fetch
 @login_required
 @group_required('Panel Administrator')
 def change_activity(request, project_id):
     try:
-        # Obtener el proyecto por ID
         project = get_object_or_404(Project, id=project_id)
+
+        # Si el status es 'closed', impedimos cualquier cambio de actividad manual
+        if project.status.status.lower() == 'closed':
+            return JsonResponse({
+                'error': 'No puedes activar/inactivar un proyecto que ya ha sido finalizado.'
+            }, status=400)
+        
+        # Si no está completado, permitimos el toggle normal
         project.active = not project.active 
         project.save()
         
-        return JsonResponse({'status': 'success', 'message': 'Project modified successfully'}, status=200)
+        return JsonResponse({'status': 'success', 'message': 'Project visibility modified'}, status=200)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
     
@@ -452,6 +462,40 @@ def update_project(request, project_id):
         
         project.save()
         return JsonResponse({'message': 'Project updated successfully!'}, status=200)
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+    
+
+#Completar Project    
+@require_http_methods(["PUT"])
+@login_required
+@group_required('Panel Administrator')
+def complete_project(request, project_id):
+    try:
+        project = get_object_or_404(Project, id=project_id)
+        
+        # 1. Verificar tareas pendientes (se mantiene igual, buscando 'Completed' en tareas)
+        pending_tasks = project.task_set.exclude(status__status__iexact='Completed').count()
+        
+        if pending_tasks > 0:
+            return JsonResponse({
+                'error': f'No se puede cerrar el proyecto. Aún quedan {pending_tasks} tareas pendientes.'
+            }, status=400)
+
+        # 2. CAMBIO: Obtener el estado "Closed" para Proyectos
+        try:
+            # Buscamos 'Closed' que es el estado que ya tienes definido
+            closed_status = Status.objects.get(status__iexact='Closed', category='project')
+        except Status.DoesNotExist:
+            return JsonResponse({'error': 'El estado "Closed" para proyectos no existe.'}, status=404)
+
+        # 3. Marcar como cerrado e inactivar
+        project.status = closed_status
+        project.active = False
+        project.save()
+
+        return JsonResponse({'message': '¡Proyecto cerrado y archivado con éxito!'}, status=200)
 
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
