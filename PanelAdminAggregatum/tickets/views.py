@@ -359,7 +359,7 @@ def create_ticket(request):
                 
                 # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
                 
-                subject = f"TICKET #{formatted_number}"
+                subject = f"TICKET #{formatted_number} Cliente {ticket.project.customer}"
                 print(subject)
                 message = render_to_string('email_ticket.html', data)  # Carga la plantilla y la personaliza
                 print(message)
