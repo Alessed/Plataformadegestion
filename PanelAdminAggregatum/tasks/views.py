@@ -286,6 +286,7 @@ def create_task(request):
                 data = {
                         'title': title,
                         'project': task.project,
+                        'customer': task.customer,
                         'description': task.description,
                         'start_date': start_date,
                         'end_date':estimated_end_date,
@@ -293,11 +294,13 @@ def create_task(request):
                         'status':task.status,
                         'priority':priority,
                         'priority_color': priority_color,
+                        'id': task.id,
                     }
+                customer_label = task.customer.label if task.customer else task.project.customer.label
                 # notification_users.append('dsalazar@aggregatum.com')
                 # notification_users.append('agarcia@aggregatum.com')
                 # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
-                subject = f"TAREA # {task.project.name} #{task.task_number}"
+                subject = f"TAREA 0{task.task_number}_{customer_label} {task.title}"
                 message = render_to_string('email_task.html', data)  # Carga la plantilla y la personaliza
                     # Crear el mensaje de correo electrónico
                 email = EmailMessage(

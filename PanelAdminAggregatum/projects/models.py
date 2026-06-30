@@ -7,18 +7,18 @@ from decimal import Decimal
 from datetime import timedelta
 
 MESES_ES = {
-    1: "ENE",
-    2: "FEB",
-    3: "MAR",
-    4: "ABR",
-    5: "MAY",
-    6: "JUN",
-    7: "JUL",
-    8: "AGO",
-    9: "SEP",
-    10: "OCT",
-    11: "NOV",
-    12: "DIC",
+    1: "ENERO",
+    2: "FEBRERO",
+    3: "MARZO",
+    4: "ABRIL",
+    5: "MAYO",
+    6: "JUNIO",
+    7: "JULIO",
+    8: "AGOSTO",
+    9: "SEPTIEMBRE",
+    10: "OCTUBRE",
+    11: "NOVIEMBRE",
+    12: "DICIEMBRE",
 }
 
 # Create your models here.
@@ -144,15 +144,20 @@ class Project(models.Model):
         super().save(*args, **kwargs)
 
         if is_new and not self.name:
-            month_num = self.created_at.month
-            year = self.created_at.year
+            if self.start_date:
+                month_num = self.start_date.month
+                year = self.start_date.year
+            else:
+                month_num = self.created_at.month
+                year = self.created_at.year
             custom = self.customer
             month = MESES_ES.get(month_num, "UNK")
             project_type_label = self.get_project_type_display()
 
             custom_name = self.customer.name
 
-            self.name = f"OTG-{self.id:03d}_{month}_{project_type_label.upper()} {custom_name.upper()}"
+            # self.name = f"OTG-{self.id:03d}_{month}_{project_type_label.upper()} {custom_name.upper()}"
+            self.name = f"OTG_{month}_{project_type_label.upper()} {custom_name.upper()}"
             super().save(update_fields=["name"])
 
 
