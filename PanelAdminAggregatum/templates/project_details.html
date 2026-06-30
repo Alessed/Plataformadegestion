@@ -24,9 +24,11 @@
                 <span>{{ customer.name }}</span>
               </div>
               <div class="project-status {{ status|lower }}">{{ status }}</div>
+              {% if status|lower != 'closed' %}
               <div class="active-indicator {% if active %}active{% else %}inactive{% endif %}">
                 <span>{% if active %}Active{% else %}Inactive{% endif %}</span>
               </div>
+              {% endif %}
             </div>
           </div>
         </div>
@@ -47,13 +49,15 @@
                 </div>
               </div>
               
+              {% if status|lower != 'closed' %}
               <div class="info-section">
-                <h4>Active Status</h4>
-                <div class="project-badge {% if active %}active{% else %}inactive{% endif %}">
-                  <i class='bx {% if active %}bx-check-circle{% else %}bx-x-circle{% endif %}'></i>
-                  <span>{% if active %}Active{% else %}Inactive{% endif %}</span>
-                </div>
+                  <h4>Active Status</h4>
+                  <div class="project-badge {% if active %}active{% else %}inactive{% endif %}">
+                      <i class='bx {% if active %}bx-check-circle{% else %}bx-x-circle{% endif %}'></i>
+                      <span>{% if active %}Active{% else %}Inactive{% endif %}</span>
+                  </div>
               </div>
+              {% endif %}
 
               <div class="info-section">
               <h4>Google Drive link for Document</h4>
@@ -74,7 +78,7 @@
             
             <div class="task-info-column">
               <div class="info-section">
-                <h4>Timeline</h4>
+                <h4>Timeline & Metrics</h4>
                 <div class="timeline-info">
                   <div class="date-item">
                     <i class='bx bx-calendar'></i>
@@ -107,6 +111,25 @@
                       <span class="date-value">{{estimated_hours}} (HH:MM:SS)</span>
                     </div>
                   </div>
+                  
+                  <div class="date-item">
+                    <i class='bx bx-stopwatch'></i> 
+                    <div class="date-details">
+                      <span class="date-label" style="color: #8dbc29; font-weight: bold;">Total Real Work</span>
+                      <span class="date-value" style="font-weight: bold;">{{ total_real_hours }}</span>
+                    </div>
+                  </div>
+
+                  <div class="date-item">
+                    <i class='bx bx-list-ol'></i> 
+                    <div class="date-details">
+                      <span class="date-label">Total Task Estimates</span>
+                      <span class="date-value">{{ total_estimated_tasks }}</span>
+                    </div>
+                  </div>
+
+                  
+
                 </div>
               </div>
               
@@ -132,6 +155,13 @@
         {% if group.name == 'Panel Administrator' %}
         <div class="project-actions">
           {% csrf_token %}
+          <button class="action-btn view-tasks-btn" 
+            onclick="window.location.href='{% url 'tasks_home' %}#project-{{ name|slugify }}'">
+            <i class='bx bx-list-ul'></i>
+            <span>View Tasks</span>
+          </button>
+
+          {% if status|lower != 'closed' %}
           <button class="action-btn edit-btn" onclick="window.location.href='{% url 'edit_project' id %}'">
             <i class='bx bx-edit'></i>
             <span>Edit Project</span>
@@ -144,6 +174,20 @@
             <i class='bx bx-trash'></i>
             <span>Delete Project</span>
           </button>
+          
+          <button class="action-btn complete-project-btn" data-project-id="{{ id }}" style="background-color: #27ae60; color: white;">
+            <i class='bx bx-check-double'></i>
+            <span>Complete Project</span>
+          </button>
+          {% else %}
+          
+          <div class="status-badge-final">
+            <i class='bx bxs-lock-alt'></i> 
+          <span>Project Finalized</span>
+            
+        {% endif %}
+        
+
         </div>
         {% endif %}
       {% endfor %}
