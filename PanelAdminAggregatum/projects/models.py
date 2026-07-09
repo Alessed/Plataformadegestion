@@ -43,20 +43,54 @@ class Status(models.Model):
         return f'{self.status}'
 
 class Customer(models.Model):
+
+    CUSTOMER_TYPES = [
+        ('MAIN', 'Cliente Principal'),
+        ('SUB', 'Subcliente'),
+    ]
+
     name = models.CharField(_('Name'), max_length=30, null=False)
+    customer_type = models.CharField(
+        _('Customer Type'), 
+        max_length=4, 
+        choices=CUSTOMER_TYPES, 
+        default='MAIN'
+    )
+
+    # on_delete=models.SET_NULL para proteger a los subclientes si se borra el padre
+    parent = models.ForeignKey(
+        'self', 
+        verbose_name=_('Main Customer'),
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True, 
+        related_name='subclientes'
+    )
     
-    def code(self):
-        return f"{self.id:03d}"  # 001, 002, 015, 123
+    # Este es el campo numérico real en la base de datos
+    code = models.IntegerField(
+        unique=True, 
+        null=True, 
+        blank=True
+    )
+
+
+    def get_formatted_code(self):
+        if self.code:
+            return f"{self.code:03d}"  # 001, 002, 015...
+        return "000" # Por si acaso un registro aún no tiene código
 
     def __str__(self):
-        return f"{self.code()} - {self.name}"
+        if self.parent:
+            return f"{self.get_formatted_code()} - {self.name} (Sub de: {self.parent.name})"
+        return f"{self.get_formatted_code()} - {self.name}"
     
     def display_name(self):
         return self.name
+    
     @property #customer.label
     def label(self):
         return self.name
-
 
 
 # Project model to define the projects

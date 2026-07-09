@@ -45,17 +45,24 @@
                 </li>
                 {% endif %}
                 <li class="nav-link {% if request.resolver_match.url_name == 'projects_home' %}active{% endif %}">
-                    <a href= "{% url 'projects_home' %}">
+                    <a href="{% url 'projects_home' %}">
                         <i class='bx bx-folder-plus icon'></i>
                         <span class="text nav-text">Projects</span>
                     </a>
                 </li>
                 <li class="nav-link {% if request.resolver_match.url_name == 'tickets_home' %}active{% endif %}">
-                    <a href= {% url 'tickets_home' %}>
+                    <a href="{% url 'tickets_home' %}">
                         <i class='bx bx-spreadsheet icon'></i>
                         <span class="text nav-text">Tickets</span>
                     </a>
                 </li>
+                <li class="nav-link {% if request.resolver_match.url_name == 'customer_list' %}active{% endif %}">
+                    <a href="{% url 'customer_list' %}">
+                        <i class='bx bx-user-circle icon'></i>
+                        <span class="text nav-text">Customers</span>
+                    </a>
+                </li>
+                
                 
                 <!-- <li class="nav-link {% if request.resolver_match.url_name == 'notifications_home' %}active{% endif %}">
                     <a href="{% url 'notifications_home' %}">

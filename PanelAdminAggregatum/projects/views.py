@@ -12,7 +12,7 @@ from django.template.loader import render_to_string
 from django.core.mail import send_mail, EmailMessage
 from django.conf import settings
 from django.http import Http404
-from django.db.models import Q
+from django.db.models import Q, Max
 from django.contrib import messages
 from datetime import timedelta, datetime
 
@@ -30,38 +30,34 @@ def parse_duration(value):
     except ValueError:
         return None
     
+
 @require_http_methods(["GET"])
 @login_required
 @group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
 def home(request):
     try:
         user = request.user
-        project_list = []
-        
+        # 1. Obtenemos el ID del cliente de la URL (si existe)
+        customer_id = request.GET.get('customer_id')
+        selection_mode = not bool(customer_id) # Si no hay ID, estamos en modo "Seleccionar Cliente"
 
+        # Funciones helper 
         def get_progress(project_id):
             try:
                 project = Project.objects.get(id=project_id)
                 status = project.status.status
-                if(status == 'Planning'):
-                    return 20
-                elif(status == 'Execution'):
-                    return 50
-                elif(status == 'Monitoring'):
-                    return 80
-                elif(status == 'Closed' or status == 'Archived'):
-                    return 100
-                else:
-                    return 0
+                if(status == 'Planning'): return 20
+                elif(status == 'Execution'): return 50
+                elif(status == 'Monitoring'): return 80
+                elif(status == 'Closed' or status == 'Archived'): return 100
+                else: return 0
             except Project.DoesNotExist:
                 return None
             
-        # Obtener diccionario de estados
         def get_status_dict(projects):
             status_ids = projects.values_list('status', flat=True)
             return {s.id: s.status for s in Status.objects.filter(id__in=status_ids)}
 
-        # Obtener datos de los proyectos
         def get_project_data(projects, include_members=False, group_name=None):
             status_dict = get_status_dict(projects)
             data = []
@@ -70,83 +66,102 @@ def home(request):
                 customer =  p['customer__name']
                 progress = get_progress(p['id'])
                 members = []
-
                 if include_members:
                     members = Team.objects.filter(id=team_id).values_list('members__username', 'members__first_name', 'members__last_name')
                 
                 project_info = {
-                    'id': p['id'],
-                    'name': p['name'],
-                    'customer': customer,
-                    'team': team_id,
-                    'status': status_dict.get(p['status']),
-                    'start_date': p['start_date'],
-                    'progress': progress,
+                    'id': p['id'], 'name': p['name'], 'customer': customer,
+                    'team': team_id, 'status': status_dict.get(p['status']),
+                    'start_date': p['start_date'], 'progress': progress,
                 }
-
-                if include_members:
-                    project_info['members'] = list(members)
-                if group_name:
-                    project_info['group_name'] = group_name
-
+                if include_members: project_info['members'] = list(members)
+                if group_name: project_info['group_name'] = group_name
                 data.append(project_info)
             return data
 
-        # Grupo Panel Administrator
-        if user.groups.filter(name='Panel Administrator').exists():
-            all_projects = Project.objects.count()
-            planning_projects = Project.objects.filter(status=1).count()
-            execution_projects = Project.objects.filter(status=2).count()
-            monitoring_projects = Project.objects.filter(status=3).count()
-            closure_projects = Project.objects.filter(status=4).count()
+        # Evaluar permisos del usuario
+        groups = user.groups.values_list('name', flat=True)
+        is_admin = 'Panel Administrator' in groups
+        is_internal = 'Aggregatum Internal' in groups
+        is_external = 'Other Companies' in groups
 
-            projects = Project.objects.select_related('status', 'team').values(
-                        'id', 'name', 'customer__name', 'team', 'status', 'start_date'
-                    ).order_by('status_id')
-            project_list = get_project_data(projects, include_members=True, group_name='Panel Administrator')
-            projects_count = {
-                'all_projects': all_projects,
-                'planning_projects': planning_projects,
-                'execution_projects': execution_projects,
-                'monitoring_projects': monitoring_projects,
-                'closed_projects': closure_projects,
-            }
+        context = {}
+
+        # ==========================================
+        # PASO 1: INTERFAZ DE SELECCIÓN DE CLIENTE
+        # ==========================================
+        if selection_mode:
+            if is_admin:
+                main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
+            elif is_internal:
+                teams = Team.objects.filter(members=user)
+                # Solo ve CPs de los que tiene proyectos en sus equipos
+                main_customers = Customer.objects.filter(customer_type='MAIN', projects__team__in=teams, projects__active=True).distinct().order_by('name')
+            elif is_external:
+                # Solo ve CPs de los proyectos a los que fue invitado
+                main_customers = Customer.objects.filter(customer_type='MAIN', projects__external_users=user, projects__active=True).distinct().order_by('name')
+            else:
+                main_customers = []
 
             context = {
-                'projects': project_list,
-                'projects_count': projects_count,
-                'group_name': 'Panel Administrator',
+                'selection_step': 1,
+                'selection_mode': True,
+                'main_customers': main_customers,
+                'group_name': 'Panel Administrator' if is_admin else ('Aggregatum Internal' if is_internal else 'Other Companies')
             }
+            return render(request, 'projects.html', context)
 
+        # ==========================================
+        # PASO 2: INTERFAZ DE PROYECTOS DEL CLIENTE
+        # ==========================================
         else:
-            # Evaluar otros grupos del usuario
-            groups = user.groups.values_list('name', flat=True)
+            selected_customer = get_object_or_404(Customer, id=customer_id, customer_type='MAIN')
+            project_list = []
 
-            if 'Aggregatum Internal' in groups:
+            if is_admin:
+                # Filtramos los proyectos SOLO de este cliente
+                projects_qs = Project.objects.filter(customer=selected_customer)
+                
+                projects_count = {
+                    'all_projects': projects_qs.count(),
+                    'planning_projects': projects_qs.filter(status=1).count(),
+                    'execution_projects': projects_qs.filter(status=2).count(),
+                    'monitoring_projects': projects_qs.filter(status=3).count(),
+                    'closed_projects': projects_qs.filter(status=4).count(),
+                }
+
+                projects = projects_qs.select_related('status', 'team').values(
+                            'id', 'name', 'customer__name', 'team', 'status', 'start_date'
+                        ).order_by('status_id')
+                project_list = get_project_data(projects, include_members=True, group_name='Panel Administrator')
+                context['projects_count'] = projects_count
+                context['group_name'] = 'Panel Administrator'
+
+            elif is_internal:
                 teams = Team.objects.filter(members=user)
-                if teams.exists():
-                    projects = Project.objects.filter(team__in=teams, active=True).values(
-                        'id', 'name', 'customer__name', 'team', 'status', 'start_date'
-                    ).order_by('status_id')
-                    print(projects)
-                    project_list = get_project_data(projects, include_members=True, group_name='Aggregatum Internal')
-
-            elif 'Other Companies' in groups:
-                projects = Project.objects.filter(external_users=user, active=True).values(
+                projects = Project.objects.filter(customer=selected_customer, team__in=teams, active=True).values(
                     'id', 'name', 'customer__name', 'team', 'status', 'start_date'
                 ).order_by('status_id')
-                if projects.exists():
-                    project_list = get_project_data(projects, include_members=True, group_name='Other Companies')
+                project_list = get_project_data(projects, include_members=True, group_name='Aggregatum Internal')
+                context['group_name'] = 'Aggregatum Internal'
 
-            context = {
-                'projects': project_list,
-                'group_name': 'Aggregatum Internal' if 'Aggregatum Internal' in groups else 'Other Companies',
-            }
+            elif is_external:
+                projects = Project.objects.filter(customer=selected_customer, external_users=user, active=True).values(
+                    'id', 'name', 'customer__name', 'team', 'status', 'start_date'
+                ).order_by('status_id')
+                project_list = get_project_data(projects, include_members=True, group_name='Other Companies')
+                context['group_name'] = 'Other Companies'
 
-        return render(request, 'projects.html', context)
+            context['selection_mode'] = False
+            context['selection_step'] = 2
+            context['selected_customer'] = selected_customer
+            context['projects'] = project_list
+            
+            return render(request, 'projects.html', context)
     
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+    
 
 @require_http_methods(["GET"])
 @login_required
@@ -155,29 +170,38 @@ def home(request):
 def add_project(request):
     try:
         context = {}
-        # Verificar que el usuario es del grupo 'Panel Administrator' para crear proyectos
         if request.method != 'GET':
             return render(request, 'projects.html')
         else:
             actual_user = request.user
             if actual_user.groups.filter(name='Panel Administrator').exists():
-                customer = Customer.objects.all()
+                # 1. Capturamos si viene un cliente preseleccionado en la URL
+                preselected_customer_id = request.GET.get('customer_id')
+
+                # 2. SEPARAMOS LOS CLIENTES: Solo MAIN para el Select, Solo SUB para la lista
+                main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
+                sub_customers = Customer.objects.filter(customer_type='SUB').order_by('name')
+                
                 teams = Team.objects.all()
                 project_types = Project._meta.get_field('project_type').choices
-                print(project_types)
                 statuses = Status.objects.filter(category='project').order_by('id')
                 external_users = User.objects.filter(groups__name='Other Companies', is_active=True).values('id', 'first_name', 'last_name').order_by('id')
+                
                 context = {
                     'teams': teams,
-                    'customers': customer,
+                    'main_customers': main_customers, # <- Usamos la nueva variable
+                    'sub_customers': sub_customers,   # <- Usamos la nueva variable
+                    'preselected_customer_id': int(preselected_customer_id) if preselected_customer_id else None,
                     'statuses': statuses,
                     'external_users': external_users,
-                    'project_types':project_types,
+                    'project_types': project_types,
                 }
                 
                 return render(request, 'add_project.html', context)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+
+        
     
 @require_http_methods(["POST"])
 @login_required
@@ -497,5 +521,232 @@ def complete_project(request, project_id):
 
         return JsonResponse({'message': '¡Proyecto cerrado y archivado con éxito!'}, status=200)
 
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+  
+
+
+# ==========================================
+# MÓDULO: GESTIÓN DE CLIENTES Y SUBCLIENTES
+# ==========================================
+
+@require_http_methods(["GET"])
+@login_required
+@group_required('Panel Administrator', 'Aggregatum Internal')
+def customer_list(request):
+    """Lista de clientes con cálculos para las tarjetas de resumen"""
+    try:
+        # Obtenemos todos los clientes
+        customers = Customer.objects.all().order_by('-id')
+        
+        # Cálculos para el Dashboard (Summary)
+        total_customers = customers.count()
+        main_customers = customers.filter(customer_type='MAIN').count()
+        sub_customers = customers.filter(customer_type='SUB').count()
+        
+        context = {
+            'customers': customers,
+            'summary': {
+                'total': total_customers,
+                'main': main_customers,
+                'sub': sub_customers,
+            }
+        }
+        return render(request, 'customers.html', context)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+@require_http_methods(["GET"])
+@login_required
+@group_required('Panel Administrator')
+def add_customer(request):
+    """Muestra el formulario de creación"""
+    try:
+        main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
+        
+        # FILTRO: Solo traer subclientes que NO tengan un cliente principal asignado
+        sub_customers = Customer.objects.filter(customer_type='SUB', parent__isnull=True).order_by('name')
+        
+        context = {
+            'main_customers': main_customers,
+            'sub_customers': sub_customers,
+            'customer_types': Customer.CUSTOMER_TYPES,
+        }
+        return render(request, 'add_customer.html', context)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@require_http_methods(["POST"])
+@login_required
+@group_required('Panel Administrator')
+def create_customer(request):
+    """Procesa el guardado de un nuevo cliente con secuencia estricta de códigos"""
+    try:
+        name = request.POST.get('name', '').strip()
+        customer_type = request.POST.get('customer_type') 
+        parent_id = request.POST.get('parent')
+
+        if not name or not customer_type:
+            return JsonResponse({'status': 'error', 'message': 'Faltan campos requeridos o el nombre está vacío.'}, status=400)
+
+        if Customer.objects.filter(name__iexact=name).exists():
+            return JsonResponse({
+                'status': 'error', 
+                'message': f'Ya existe un cliente registrado con el nombre "{name}". Elija un nombre único.'
+            }, status=400)
+
+        parent = None
+        if customer_type == 'SUB':
+            if not parent_id:
+                return JsonResponse({'status': 'error', 'message': 'Seleccione un cliente principal.'}, status=400)
+            parent = get_object_or_404(Customer, id=parent_id)
+
+        if customer_type == 'MAIN':
+            sub_customer_ids = request.POST.getlist('sub_customers')
+            if sub_customer_ids:
+                already_taken = Customer.objects.filter(id__in=sub_customer_ids, parent__isnull=False)
+                if already_taken.exists():
+                    names = ", ".join([c.name for c in already_taken])
+                    return JsonResponse({
+                        'status': 'error', 
+                        'message': f'Operación rechazada. Los siguientes subclientes ya pertenecen a otro cliente: {names}'
+                    }, status=400)
+
+        # Buscamos el valor más alto en el campo 'code' actual de la base de datos
+        max_code = Customer.objects.aggregate(Max('code'))['code__max']
+        
+        # Si hay registros, sumamos 1. Si la base de datos está vacía, empezamos en 1.
+        next_code = (max_code + 1) if max_code is not None else 1
+        # =====================================================================
+
+        # Creamos el cliente pasando el 'code' calculado manualmente
+        customer = Customer.objects.create(
+            name=name, 
+            customer_type=customer_type, 
+            parent=parent,
+            code=next_code # Asignamos la secuencia correcta
+        )
+
+        if customer_type == 'MAIN' and sub_customer_ids:
+            Customer.objects.filter(id__in=sub_customer_ids).update(parent=customer)
+
+        if customer.id:
+            return JsonResponse({'status': 'success', 'message': 'Cliente registrado exitosamente.'}, status=201)
+        return JsonResponse({'status': 'error', 'message': 'Error al guardar el registro.'}, status=400)
+        
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@require_http_methods(["GET"])
+@login_required
+@group_required('Panel Administrator')
+def edit_customer(request, customer_id):
+    """Muestra el formulario de edición con los datos cargados"""
+    try:
+        customer = get_object_or_404(Customer, id=customer_id)
+        main_customers = Customer.objects.filter(customer_type='MAIN').exclude(id=customer.id).order_by('name')
+        
+        # FILTRO: Subclientes que no tengan dueño OR que ya sean de este cliente actual
+        sub_customers = Customer.objects.filter(
+            customer_type='SUB'
+        ).filter(
+            Q(parent__isnull=True) | Q(parent=customer)
+        ).order_by('name')
+        
+        context = {
+            'customer': customer,
+            'main_customers': main_customers,
+            'sub_customers': sub_customers,
+            'customer_types': Customer.CUSTOMER_TYPES,
+        }
+        return render(request, 'edit_customer.html', context)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+@require_http_methods(["POST", "PUT"])
+@login_required
+@group_required('Panel Administrator')
+def update_customer(request, customer_id):
+    """Procesa la actualización de datos con validaciones de redundancia y cruces"""
+    try:
+        customer = get_object_or_404(Customer, id=customer_id)
+        
+        # Validación 1: Limpieza del nombre enviado
+        name = request.POST.get('name', '').strip()
+        if not name:
+            return JsonResponse({'status': 'error', 'message': 'El nombre del cliente no puede quedar vacío.'}, status=400)
+            
+        # Validación 2: Evitar duplicados excluyendo al registro que se está editando
+        if Customer.objects.filter(name__iexact=name).exclude(id=customer.id).exists():
+            return JsonResponse({
+                'status': 'error', 
+                'message': f'No se pueden guardar los cambios. Ya existe otro cliente con el nombre "{name}".'
+            }, status=400)
+
+        customer.name = name
+        customer.customer_type = request.POST.get('customer_type', customer.customer_type)
+        
+        parent_id = request.POST.get('parent')
+        if customer.customer_type == 'SUB':
+            if parent_id:
+                # Validación 3: Evitar que sea su propio padre
+                if str(parent_id) == str(customer.id):
+                    return JsonResponse({'status': 'error', 'message': 'Un subcliente no puede ser asignado a sí mismo como empresa principal.'}, status=400)
+                
+                customer.parent = get_object_or_404(Customer, id=parent_id)
+            
+            # Si este cliente baja a rango SUB, liberamos los subclientes que dependían de él para evitar bucles circulares
+            Customer.objects.filter(parent=customer).update(parent=None)
+        else:
+            customer.parent = None 
+            
+        customer.save()
+
+        # Tratamiento de subclientes cuando actúa como MAIN
+        if customer.customer_type == 'MAIN':
+            sub_customer_ids = request.POST.getlist('sub_customers')
+            
+            if sub_customer_ids:
+                # Validación 4: Comprobar que no hayan sido robados por otro proceso simultáneo
+                already_taken = Customer.objects.filter(id__in=sub_customer_ids, parent__isnull=False).exclude(parent=customer)
+                if already_taken.exists():
+                    names = ", ".join([c.name for c in already_taken])
+                    return JsonResponse({
+                        'status': 'error', 
+                        'message': f'Conflicto: Los siguientes subclientes fueron asignados a otra entidad: {names}'
+                    }, status=400)
+            
+            # Remover vinculación de los subclientes que fueron desmarcados en la interfaz
+            Customer.objects.filter(parent=customer).exclude(id__in=sub_customer_ids).update(parent=None)
+            
+            # Consolidar asignación de los elementos seleccionados
+            if sub_customer_ids:
+                Customer.objects.filter(id__in=sub_customer_ids).update(parent=customer)
+
+        return JsonResponse({'status': 'success', 'message': 'Cliente actualizado correctamente.'}, status=200)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+    
+    
+@require_http_methods(["DELETE", "POST"])
+@login_required
+@group_required('Panel Administrator')
+def delete_customer(request, customer_id):
+    """Elimina un cliente o subcliente resguardando las dependencias jerárquicas"""
+    try:
+        customer = get_object_or_404(Customer, id=customer_id)
+        
+        # SOLUCIÓN DE CASCADA: Si el cliente es un Principal (MAIN), desvinculamos pacíficamente a sus hijos
+        if customer.customer_type == 'MAIN':
+            # Seteamos el parent a None (ORPHAN REALM) en lugar de borrarlos
+            Customer.objects.filter(parent=customer).update(parent=None)
+            
+        customer.delete()
+        return JsonResponse({
+            'status': 'success', 
+            'message': 'El cliente seleccionado ha sido removido del sistema.'
+        }, status=200)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
