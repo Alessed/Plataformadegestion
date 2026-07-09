@@ -1,0 +1,316 @@
+@import url('sidebar.css');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --primary-color: #8dbc29;
+    --primary-color-light: #e8f2d5;
+    --sidebar-color: #ffffff;
+    --container-color: #79a122;
+    /* Un verde un poco más oscuro para hovers */
+    --text-color: #333333;
+    --tran-03: all 0.3s ease;
+}
+
+.customers-section {
+    font-family: 'Inter', sans-serif;
+    background-color: #f4f7f6;
+    /* Fondo general similar a la imagen */
+    min-height: 100vh;
+}
+
+.customers-container {
+    margin: 0 0;
+    padding: 2rem;
+    max-width: 2100px;
+}
+
+/* Header */
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.header-top h2 {
+    color: var(--text-color);
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.add-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.2rem;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--primary-color);
+    color: white;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--tran-03);
+    text-decoration: none;
+}
+
+.add-btn:hover {
+    background-color: var(--container-color);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(141, 188, 41, 0.3);
+}
+
+/* Buscador */
+.search-filters {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+}
+
+.search-container {
+    display: flex;
+    align-items: center;
+    background-color: var(--sidebar-color);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    width: 50%;
+    transition: var(--tran-03);
+    border: 1px solid #e0e0e0;
+}
+
+.search-container:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(141, 188, 41, 0.2);
+}
+
+.search-container i {
+    color: #999;
+    margin-right: 0.5rem;
+}
+
+.search-input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    color: var(--text-color);
+    outline: none;
+}
+
+/* Summary Cards (Resumen) */
+.customers-summary {
+    margin-top: 2rem;
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.summary-item {
+    background-color: var(--sidebar-color);
+    border-radius: 12px;
+    padding: 1.5rem 1.2rem;
+    flex: 1;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+    transition: var(--tran-03);
+    border: 1px solid #f0f0f0;
+}
+
+.summary-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.summary-icon {
+    font-size: 1.8rem;
+    margin-bottom: 0.8rem;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--tran-03);
+}
+
+.summary-icon.total {
+    color: var(--primary-color);
+    background-color: rgba(141, 188, 41, 0.15);
+}
+
+.summary-icon.main {
+    color: #3498db;
+    background-color: rgba(52, 152, 219, 0.15);
+}
+
+.summary-icon.sub {
+    color: #9b59b6;
+    background-color: rgba(155, 89, 182, 0.15);
+}
+
+.summary-count {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 0.3rem;
+}
+
+.summary-label {
+    color: #666;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* Contenedor Grid de Clientes */
+.customers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+/* Tarjeta individual de Cliente */
+.customer-card {
+    background-color: var(--sidebar-color);
+    border-radius: 12px;
+    padding: 1.2rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+    transition: var(--tran-03);
+    border-left: 4px solid var(--primary-color);
+    display: flex;
+    flex-direction: column;
+}
+
+/* Color de borde lateral dependiendo del tipo */
+.customer-card.main-type {
+    border-left-color: var(--primary-color);
+}
+
+.customer-card.sub-type {
+    border-left-color: #3498db;
+}
+
+.customer-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.8rem;
+}
+
+.customer-code {
+    color: var(--primary-color);
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.customer-type-badge {
+    padding: 0.3rem 0.6rem;
+    border-radius: 100px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.badge-main {
+    background-color: rgba(141, 188, 41, 0.15);
+    color: var(--primary-color);
+}
+
+.badge-sub {
+    background-color: rgba(52, 152, 219, 0.15);
+    color: #3498db;
+}
+
+.customer-name {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text-color);
+    margin: 0 0 0.5rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.parent-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: #666;
+    margin-bottom: 1rem;
+}
+
+.parent-info i {
+    color: var(--primary-color);
+}
+
+/* Botones de acción dentro de la tarjeta */
+.card-actions {
+    margin-top: auto;
+    display: flex;
+    gap: 0.5rem;
+    border-top: 1px solid #f0f0f0;
+    padding-top: 1rem;
+}
+
+.action-btn {
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: var(--tran-03);
+    text-decoration: none;
+}
+
+.btn-edit {
+    background-color: #f8f9fa;
+    color: #495057;
+    border: 1px solid #dee2e6;
+}
+
+.btn-edit:hover {
+    background-color: #e9ecef;
+}
+
+.btn-delete {
+    background-color: rgba(231, 76, 60, 0.1);
+    color: #e74c3c;
+}
+
+.btn-delete:hover {
+    background-color: rgba(231, 76, 60, 0.2);
+}
+
+/* Estado Vacío */
+.no-data {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem;
+    color: #999;
+    background-color: var(--sidebar-color);
+    border-radius: 12px;
+    border: 1px dashed #ccc;
+}
+
+.no-data i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: var(--primary-color-light);
+}

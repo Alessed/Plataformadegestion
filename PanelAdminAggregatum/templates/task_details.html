@@ -134,6 +134,10 @@
 
                 <div class="task-actions">
                     {% csrf_token %}
+                    <a href="{% url 'project_details' project_id %}" class="action-btn view-project-btn" style="text-decoration: none;">
+                        <i class='bx bx-folder-open'></i> <span>View Project</span>
+                    </a>
+
                     <button class="action-btn edit-btn" onclick="window.location.href='{% url 'edit_task' id %}'">
                         <i class='bx bx-edit'></i> <span>Edit Task</span>
                     </button>

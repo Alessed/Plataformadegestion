@@ -4,27 +4,50 @@
 <section class="tasks-section">
   <link rel="stylesheet" href="{% static 'css/tasks.css' %}">
   <div class="tasks-container">
+    
+    <!-- HEADER GENERAL -->
     <div class="tasks-header">
-      <div class="header-top">
-        <h2>Tasks</h2>
-        <button class="add-task-btn" onclick="window.location.href='{% url 'add_task' %}'"><i class='bx bx-plus'></i> New Task</button>
+      <div class="header-top" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <!-- Botón Back dinámico según el paso -->
+          {% if selection_step == 2 %}
+            <a href="{% url 'tasks_home' %}" class="action-btn" style="text-decoration: none; display: flex; align-items: center; gap: 5px; padding: 8px 12px; background: #f1f5f9; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.9rem;">
+              <i class='bx bx-arrow-back'></i> Back
+            </a>
+            <h2 style="margin: 0;">Select Sub-customer for <span style="color: #10b981;">{{ selected_cp.name }}</span></h2>
+          {% elif selection_step == 3 %}
+            <a href="?cp_id={{ selected_cp.id }}" class="action-btn" style="text-decoration: none; display: flex; align-items: center; gap: 5px; padding: 8px 12px; background: #f1f5f9; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.9rem;">
+              <i class='bx bx-arrow-back'></i> Back
+            </a>
+            <h2 style="margin: 0;">Tasks: <span style="color: #10b981;">{% if selected_sub %}{{ selected_sub.name }}{% else %}All {{ selected_cp.name }}{% endif %}</span></h2>
+          {% else %}
+            <h2>(Tasks)</h2>
+            <h2 style="margin: 0;">Select Main Customer</h2>
+          {% endif %}
+        </div>
+
+        {% if selection_step == 1 %}
+          <button class="add-task-btn" onclick="window.location.href='{% url 'add_task' %}'"><i class='bx bx-plus'></i> New Task</button>
+        {% endif %}
       </div>
       
+      <!-- Filtros de Búsqueda (Solo en Paso 3) -->
+      {% if selection_step == 3 %}
       <div class="search-filters">
         <div class="filter-options">
           <button class="filters-btn"><i class='bx bx-filter-alt'></i> Filters</button>
           <div class="view-toggle">
             <i class='bx bx-calendar-week calendar-view active'></i>
             <i class='bx bx-list-ul list-view'></i>
-            
           </div>
-          <!-- NUEVO: Botón de Historial (Switch) -->
-            <a href="?show_history={% if show_history %}false{% else %}true{% endif %}" 
-              class="history-btn {% if show_history %}active{% endif %}"
-              title="{% if show_history %}Hide completed projects{% else %}Show completed projects{% endif %}">
-                <i class='bx {% if show_history %}bx-archive-out{% else %}bx-archive-in{% endif %}'></i>
-                <span>{% if show_history %}History: ON{% else %}History: OFF{% endif %}</span>
-            </a>
+          
+          <a href="?cp_id={{ selected_cp.id }}&sub_id={{ request.GET.sub_id }}&show_history={% if show_history %}false{% else %}true{% endif %}" 
+             class="history-btn {% if show_history %}active{% endif %}"
+             title="{% if show_history %}Hide completed projects{% else %}Show completed projects{% endif %}">
+              <i class='bx {% if show_history %}bx-archive-out{% else %}bx-archive-in{% endif %}'></i>
+              <span>{% if show_history %}History: ON{% else %}History: OFF{% endif %}</span>
+          </a>
         </div>
         
         <div class="search-container">
@@ -32,98 +55,163 @@
           <input type="text" placeholder="Search tasks..." class="search-input">
         </div>
       </div>
+      {% endif %}
     </div>
 
-    <div class="tasks-summary">
-      <div class="summary-item">
-        <div class="summary-icon"><i class='bx bx-task'></i></div>
-        <div class="summary-count">{{ tasks_count.all_tasks|default:"0" }}</div>
-        <div class="summary-label">All Tasks</div>
-      </div>
-      <div class="summary-item">
-        <div class="summary-icon not-started"><i class='bx bx-time'></i></div>
-        <div class="summary-count">{{ tasks_count.not_started|default:"0" }}</div>
-        <div class="summary-label">Not Started</div>
-      </div>
-      <div class="summary-item">
-        <div class="summary-icon progress"><i class='bx bx-loader'></i></div>
-        <div class="summary-count">{{ tasks_count.in_progress|default:"0" }}</div>
-        <div class="summary-label">In Progress</div>
-      </div>
-      <div class="summary-item">
-        <div class="summary-icon testing"><i class='bx bx-test-tube'></i></div>
-        <div class="summary-count">{{ tasks_count.testing|default:"0" }}</div>
-        <div class="summary-label">Testing</div>
-      </div>
-      <div class="summary-item">
-        <div class="summary-icon completed"><i class='bx bx-check-circle'></i></div>
-        <div class="summary-count">{{ tasks_count.completed|default:"0" }}</div>
-        <div class="summary-label">Completed</div>
-      </div>
-    </div>
-
-  <div class="tasks-timeline">
-  <h3>Timeline</h3>
-  
-  {% for project_name, tasks in grouped_tasks.items %}
-    <div class="project-group-separator" id="project-{{ project_name|slugify }}">
-        <h4>
-            <i class='bx bx-folder-open'></i> {{ project_name }}
-            <span class="task-count-badge">{{ tasks|length }} Tasks</span>
-        </h4>
-    </div>
-
-    <div class="timeline-container">
-      {% for task in tasks %}
-      <div class="timeline-item priority-{{task.priority}}"> 
-        
-        <div class="timeline-content">
-          <div class="task-header">
-            <h4 class="task-number">#{{ task.task_number|stringformat:"02d" }}</h4>
-            <div class="task-status {{task.status_class}}">{{task.status}}</div> 
-          </div>
-          
-          <div class="task-header-title">
-            <h5>{{task.title}}</h5>
-          </div> 
-
-          <div class="task-details">
-            <div class="task-customer">
-              <i class='bx bx-user'></i> {{ task.customer_name }}
+    <!-- ======================================================== -->
+    <!-- PASO 1: SELECCIÓN DE CLIENTE PRINCIPAL                   -->
+    <!-- ======================================================== -->
+    {% if selection_step == 1 %}
+      <!-- Se ajustó el grid a minmax(400px) y el gap a 32px para forzar el layout 2x2 -->
+      <div class="projects-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 32px; margin-top: 30px;">
+        {% for customer in main_customers %}
+          <a href="?cp_id={{ customer.id }}" class="project-card" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 30px; text-align: center; border-top: 5px solid #10b981; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); transition: transform 0.3s ease, box-shadow 0.3s ease;">
+            
+            <div class="stat-icon" style="font-size: 4rem; color: #10b981; margin-bottom: 25px; background: #ecfdf5; padding: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class='bx bx-buildings'></i>
             </div>
-
-            <div class="task-meta">
-              <div class="meta-item"><i class='bx bx-calendar'></i><span>{{task.start_date}}</span></div>
-              <div class="meta-item"><i class='bx bx-calendar-minus'></i><span>{{task.estimated_end_date}}</span></div>
-              <div class="meta-item"><i class='bx bx-calendar-check'></i><span>{% if task.end_date %}{{task.end_date}}{% else %}No end date{% endif %}</span></div>
-            </div>
-
-            <div class="task-team">
-              <div class="team-label">Assigned:</div>
-              <div class="team-members">
-                {% for member in task.assigned_to %}
-                <div class="member-avatar" title="{{member.first_name }} {{member.last_name}}">{{member.username|capfirst|first}}</div>
-                {% endfor %}
-              </div>
-            </div>
-          </div>
-          
-          <a href="{% url 'task_details' task.id %}" class="animated-btn">
-            <span>See details</span>
-            <i class='bx bx-right-arrow-alt'></i>
+            
+            <h3 style="color: #1e293b; margin-bottom: 15px; font-size: 1.5rem; font-weight: 600;">{{ customer.name }}</h3>
+            
+            <span style="color: #64748b; font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+              Select <i class='bx bx-right-arrow-alt' style="font-size: 1.2rem;"></i>
+            </span>
           </a>
+        {% empty %}
+          <div class="no-projects" style="grid-column: 1 / -1; padding: 60px; text-align: center;">
+            <i class='bx bx-buildings' style="font-size: 4rem; color: #94a3b8; margin-bottom: 15px;"></i>
+            <p style="font-size: 1.2rem; color: #64748b;">No main customers available</p>
+          </div>
+        {% endfor %}
+      </div>
+
+    <!-- ======================================================== -->
+    <!-- PASO 2: SELECCIÓN DE SUBCLIENTE                          -->
+    <!-- ======================================================== -->
+    {% elif selection_step == 2 %}
+      <!-- Se ajustó el grid a minmax(400px) y el gap a 32px para forzar el layout 2x2 -->
+      <div class="projects-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 32px; margin-top: 30px;">
+        
+        <!-- Tarjeta especial para ver TODO lo del Cliente Principal -->
+        <a href="?cp_id={{ selected_cp.id }}&sub_id=all" class="project-card" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 30px; text-align: center; border-top: 5px solid #3b82f6; background: #f8fafc; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); transition: transform 0.3s ease, box-shadow 0.3s ease;">
+            <div class="stat-icon" style="font-size: 4rem; color: #3b82f6; margin-bottom: 25px; background: #eff6ff; padding: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class='bx bx-layer'></i>
+            </div>
+            <h3 style="color: #1e293b; margin-bottom: 15px; font-size: 1.5rem; font-weight: 600;">All {{ selected_cp.name }} Tasks</h3>
+            <span style="color: #64748b; font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+              View General <i class='bx bx-right-arrow-alt' style="font-size: 1.2rem;"></i>
+            </span>
+        </a>
+
+        <!-- Tarjetas de Subclientes -->
+        {% for sub in sub_customers %}
+          <a href="?cp_id={{ selected_cp.id }}&sub_id={{ sub.id }}" class="project-card" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 30px; text-align: center; border-top: 5px solid #10b981; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); transition: transform 0.3s ease, box-shadow 0.3s ease;">
+            <div class="stat-icon" style="font-size: 4rem; color: #10b981; margin-bottom: 25px; background: #ecfdf5; padding: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class='bx bx-sitemap'></i>
+            </div>
+            <h3 style="color: #1e293b; margin-bottom: 15px; font-size: 1.5rem; font-weight: 600;">{{ sub.name }}</h3>
+            <span style="color: #64748b; font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+              View Tasks <i class='bx bx-right-arrow-alt' style="font-size: 1.2rem;"></i>
+            </span>
+          </a>
+        {% empty %}
+          <!-- Si no hay subclientes, el usuario solo verá la tarjeta de "View General" -->
+        {% endfor %}
+      </div>
+
+    <!-- ======================================================== -->
+    <!-- PASO 3: LÍNEA DE TIEMPO DE TAREAS                        -->
+    <!-- ======================================================== -->
+    {% elif selection_step == 3 %}
+      <div class="tasks-summary">
+        <div class="summary-item">
+          <div class="summary-icon"><i class='bx bx-task'></i></div>
+          <div class="summary-count">{{ tasks_count.all_tasks|default:"0" }}</div>
+          <div class="summary-label">All Tasks</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon not-started"><i class='bx bx-time'></i></div>
+          <div class="summary-count">{{ tasks_count.not_started|default:"0" }}</div>
+          <div class="summary-label">Not Started</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon progress"><i class='bx bx-loader'></i></div>
+          <div class="summary-count">{{ tasks_count.in_progress|default:"0" }}</div>
+          <div class="summary-label">In Progress</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon testing"><i class='bx bx-test-tube'></i></div>
+          <div class="summary-count">{{ tasks_count.testing|default:"0" }}</div>
+          <div class="summary-label">Testing</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-icon completed"><i class='bx bx-check-circle'></i></div>
+          <div class="summary-count">{{ tasks_count.completed|default:"0" }}</div>
+          <div class="summary-label">Completed</div>
         </div>
       </div>
-      {% endfor %}
-    </div>
-  {% empty %}
-    <div class="no-tasks">
-      <i class='bx bx-calendar-x'></i>
-      <p>No tasks found</p>
-    </div>
-  {% endfor %}
-</div>
-</div>
+
+      <div class="tasks-timeline">
+        <h3>Timeline</h3>
+        
+        {% for project_name, tasks in grouped_tasks.items %}
+          <div class="project-group-separator" id="project-{{ project_name|slugify }}">
+              <h4>
+                  <i class='bx bx-folder-open'></i> {{ project_name }}
+                  <span class="task-count-badge">{{ tasks|length }} Tasks</span>
+              </h4>
+          </div>
+
+          <div class="timeline-container">
+            {% for task in tasks %}
+            <div class="timeline-item priority-{{task.priority}}"> 
+              <div class="timeline-content">
+                <div class="task-header">
+                  <h4 class="task-number">#{{ task.task_number|stringformat:"02d" }}</h4>
+                  <div class="task-status {{task.status_class}}">{{task.status}}</div> 
+                </div>
+                
+                <div class="task-header-title">
+                  <h5>{{task.title}}</h5>
+                </div> 
+
+                <div class="task-details">
+                  <div class="task-customer">
+                    <i class='bx bx-user'></i> {{ task.customer_name }}
+                  </div>
+
+                  <div class="task-meta">
+                    <div class="meta-item"><i class='bx bx-calendar'></i><span>{{task.start_date}}</span></div>
+                    <div class="meta-item"><i class='bx bx-calendar-minus'></i><span>{{task.estimated_end_date}}</span></div>
+                    <div class="meta-item"><i class='bx bx-calendar-check'></i><span>{% if task.end_date %}{{task.end_date}}{% else %}No end date{% endif %}</span></div>
+                  </div>
+
+                  <div class="task-team">
+                    <div class="team-label">Assigned:</div>
+                    <div class="team-members">
+                      {% for member in task.assigned_to %}
+                      <div class="member-avatar" title="{{member.first_name }} {{member.last_name}}">{{member.username|capfirst|first}}</div>
+                      {% endfor %}
+                    </div>
+                  </div>
+                </div>
+                
+                <a href="{% url 'task_details' task.id %}" class="animated-btn">
+                  <span>See details</span>
+                  <i class='bx bx-right-arrow-alt'></i>
+                </a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% empty %}
+          <div class="no-tasks">
+            <i class='bx bx-calendar-x'></i>
+            <p>No tasks found for this selection.</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %} <!-- Fin de conditions selection_step -->
 
   </div>
 </section>

@@ -5,16 +5,43 @@
   <link rel="stylesheet" href="{% static 'css/projects.css' %}">
   
   <div class="projects-container">
+    
+    <!-- HEADER -->
     <div class="projects-header">
-      <div class="header-top">
-        <h2>Projects</h2>
-        {% if group_name == 'Panel Administrator'%}
-        <button class="add-project-btn" onclick="window.location.href='{% url 'add_project' %}'"><i class='bx bx-plus'></i> New Project</button>
+      <div class="header-top" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        
+        <!-- Título Dinámico -->
+        <div style="display: flex; align-items: center; gap: 15px;">
+          {% if not selection_mode %}
+            <!-- Botón para regresar al selector de clientes (Limpia los parámetros de URL) -->
+            <a href="{{ request.path }}" class="action-btn" style="text-decoration: none; display: flex; align-items: center; gap: 5px; padding: 8px 12px; background: #f1f5f9; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.9rem;">
+              <i class='bx bx-arrow-back'></i> Back
+            </a>
+            <h2 style="margin: 0;">Projects: <span style="color: #10b981;">{{ selected_customer.name }}</span></h2>
+          {% else %}
+            <h2 style="margin: 0;">(Projects) Select Main Customer</h2>
+          {% endif %}
+        </div>
+
+        <!-- Botón New Project visible en ambos pasos para Administradores -->
+        {% if group_name == 'Panel Administrator' %}
+          {% if not selection_mode %}
+            <!-- Paso 2: Envía el ID del cliente seleccionado para autocompletar el formulario -->
+            <button class="add-project-btn" onclick="window.location.href='{% url 'add_project' %}?customer_id={{ selected_customer.id }}'">
+              <i class='bx bx-plus'></i> New Project
+            </button>
+          {% else %}
+            <!-- Paso 1: Formulario general sin cliente preseleccionado -->
+            <button class="add-project-btn" onclick="window.location.href='{% url 'add_project' %}'">
+              <i class='bx bx-plus'></i> New Project
+            </button>
+          {% endif %}
         {% endif %}
       </div>
       
-      
+      {% if selection_step == 2 %}
       <div class="search-filters">
+        <!-- Filtros originales -->
         <div class="filter-options">
           <button class="filters-btn"><i class='bx bx-filter-alt'></i> Filters</button>
           <div class="view-toggle">
@@ -23,127 +50,147 @@
           </div>
         </div>
         
-        {% if group_name != 'Other Companies'%}
         <div class="search-container">
           <i class='bx bx-search'></i>
-          <input type="text" placeholder="Search projects or companies..." class="search-input">
+          <input type="text" placeholder="{% if selection_mode %}Search customers...{% else %}Search projects...{% endif %}" class="search-input">
         </div>
-        {% else %}
-        <div class="search-container">
-          <i class='bx bx-search'></i>
-          <input type="text" placeholder="Search projects..." class="search-input">
-        </div>
-        {% endif %}
-
-        
       </div>
+      {% endif %}
     </div>
 
-      {% if group_name == "Panel Administrator"%}
-      <!-- Dashboard horizontal -->
+    <!-- ======================================================== -->
+    <!-- MODO 1: SELECCIÓN DE CLIENTE PRINCIPAL                   -->
+    <!-- ======================================================== -->
+    {% if selection_mode %}
+      <div class="projects-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 32px; margin-top: 30px;">
+        {% for customer in main_customers %}
+          <a href="?customer_id={{ customer.id }}" class="project-card" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 30px; text-align: center; border-top: 5px solid #10b981; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); transition: transform 0.3s ease, box-shadow 0.3s ease;">
+            
+            <div class="stat-icon" style="font-size: 4rem; color: #10b981; margin-bottom: 25px; background: #ecfdf5; padding: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i class='bx bx-buildings'></i>
+            </div>
+            
+            <h3 style="color: #1e293b; margin-bottom: 15px; font-size: 1.5rem; font-weight: 600;">{{ customer.name }}</h3>
+            
+            <span style="color: #64748b; font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+              View Projects <i class='bx bx-right-arrow-alt' style="font-size: 1.2rem;"></i>
+            </span>
+          </a>
+        {% empty %}
+          <div class="no-projects" style="grid-column: 1 / -1; padding: 60px; text-align: center;">
+            <i class='bx bx-buildings' style="font-size: 4rem; color: #94a3b8; margin-bottom: 15px;"></i>
+            <p style="font-size: 1.2rem; color: #64748b;">No main customers available</p>
+          </div>
+        {% endfor %}
+      </div>
+
+    <!-- ======================================================== -->
+    <!-- MODO 2: LISTA DE PROYECTOS                               -->
+    <!-- ======================================================== -->
+    {% else %}
+
+      {% if group_name == "Panel Administrator" %}
       <div class="projects-dashboard-horizontal">
         <div class="stat-card">
           <div class="stat-icon"><i class='bx bx-folder'></i></div>
           <div class="stat-info">
-            <div class="stat-value">{{projects_count.all_projects|default:"0"}}</div>
+            <div class="stat-value">{{ projects_count.all_projects|default:"0" }}</div>
             <div class="stat-label">All Projects</div>
           </div>
         </div>
         <div class="stat-card">
           <div class="stat-icon"><i class='bx bx-calendar-edit'></i></div>
           <div class="stat-info">
-            <div class="stat-value">{{projects_count.planning_projects|default:"0"}}</div>
+            <div class="stat-value">{{ projects_count.planning_projects|default:"0" }}</div>
             <div class="stat-label">Planning</div>
           </div>
         </div>
         <div class="stat-card">
           <div class="stat-icon"><i class='bx bx-run'></i></div>
           <div class="stat-info">
-            <div class="stat-value">{{projects_count.execution_projects|default:"0"}}</div>
+            <div class="stat-value">{{ projects_count.execution_projects|default:"0" }}</div>
             <div class="stat-label">Executing</div>
           </div>
         </div>
         <div class="stat-card">
           <div class="stat-icon"><i class='bx bx-line-chart'></i></div>
           <div class="stat-info">
-            <div class="stat-value">{{projects_count.monitoring_projects|default:"0"}}</div>
+            <div class="stat-value">{{ projects_count.monitoring_projects|default:"0" }}</div>
             <div class="stat-label">Monitoring</div>
           </div>
         </div>
         <div class="stat-card">
           <div class="stat-icon"><i class='bx bx-check-circle'></i></div>
           <div class="stat-info">
-            <div class="stat-value">{{projects_count.closed_projects|default:"0"}}</div>
+            <div class="stat-value">{{ projects_count.closed_projects|default:"0" }}</div>
             <div class="stat-label">Closed</div>
           </div>
         </div>
-        
       </div>
       {% endif %}
 
-    <!-- Lista de proyectos -->
-    <div class="projects-list">
-      {% for project in projects %}
-      <div class="project-card">
-        <div class="card-top">
-          <div class="project-status {{ project.status|lower }}">{{ project.status }}</div>
-          
-          <div class="project-actions">
-          </div>
-        </div>
-        
-        <h3 class="project-title">{{ project.name }}</h3>
-        
-        <div class="project-progress">
-          <div class="progress-info">
-            <span>Progress</span>
-            <span class="percentage">{{project.progress}}%</span>
-          </div>
-          <div class="progress-bar">
-            <div class="progress" style="width: {{project.progress}}%;"></div>
-          </div>
-        </div>
-        
-        <div class="project-details">
-          <div class="detail-item">
-            <i class='bx bx-calendar'></i>
-            <span>Started: {{ project.start_date|date:"d M, Y" }}</span>
-          </div>
-          
-          <div class="detail-item">
-            <i class='bx bx-buildings'></i>
-            <span>{{ project.customer  }}</span>
-          </div>
-        </div>
-        
-        <div class="project-team">
-          <div class="team-label">Team:</div>
-          <div class="team-members">
-            {% for member in project.members %}
-            <div class="member-avatar" title="{{member.1}} {{member.2}}">{{ member.0|capfirst|first }}</div>
-            {% endfor %}
-            {% if project.members|length > 3 %}
-            <div class="more-members">+{{ project.members|length|add:"-3" }}</div>
+      <div class="projects-list">
+        {% for project in projects %}
+          <div class="project-card">
+            <div class="card-top">
+              <div class="project-status {{ project.status|lower }}">{{ project.status }}</div>
+              <div class="project-actions"></div>
+            </div>
+            
+            <h3 class="project-title">{{ project.name }}</h3>
+            
+            <div class="project-progress">
+              <div class="progress-info">
+                <span>Progress</span>
+                <span class="percentage">{{ project.progress }}%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress" style="width: {{ project.progress }}%;"></div>
+              </div>
+            </div>
+            
+            <div class="project-details">
+              <div class="detail-item">
+                <i class='bx bx-calendar'></i>
+                <span>Started: {{ project.start_date|date:"d M, Y" }}</span>
+              </div>
+              
+              <div class="detail-item">
+                <i class='bx bx-buildings'></i>
+                <!-- Muestra los subclientes de forma agrupada (y cae de vuelta al cliente principal si no hay subclientes) -->
+                <span>{{ project.subcustomer_display|default:project.customer }}</span>
+              </div>
+            </div>
+            
+            <div class="project-team">
+              <div class="team-label">Team:</div>
+              <div class="team-members">
+                {% for member in project.members %}
+                  <div class="member-avatar" title="{{ member.1 }} {{ member.2 }}">{{ member.0|capfirst|first }}</div>
+                {% endfor %}
+                {% if project.members|length > 3 %}
+                  <div class="more-members">+{{ project.members|length|add:"-3" }}</div>
+                {% endif %}
+              </div>
+            </div>
+            
+            {% if group_name != 'Other Companies' %}
+              <a href="{% url 'project_details' project.id %}" class="animated-btn">
+                <span>See details</span>
+                <i class='bx bx-right-arrow-alt'></i>
+              </a>
             {% endif %}
           </div>
-        </div>
-        
-      {% if group_name != 'Other Companies'%}
-        <a href="{% url 'project_details' project.id %}" class="animated-btn">
-          <span>See details</span>
-          <i class='bx bx-right-arrow-alt'></i>
-        </a>
-      {% endif %}
-
+        {% empty %}
+          <div class="no-projects">
+            <i class='bx bx-folder-open'></i>
+            <p>No projects found for {{ selected_customer.name }}</p>
+          </div>
+        {% endfor %}
       </div>
-      {% empty %}
-      <div class="no-projects">
-        <i class='bx bx-folder-open'></i>
-        <p>No projects found</p>
-      </div>
-      {% endfor %}
-    </div>
+    {% endif %}
 
+  </div>
 </section>
 <script src="{% static 'js/projects.js' %}"></script>
 {% endblock main %}
