@@ -1,81 +1,128 @@
 document.addEventListener("DOMContentLoaded", function () {
-  // Variables
+  // === Variables Generales ===
   const addUserBtn = document.getElementById("addExternalUserBtn");
   const externalUsersList = document.getElementById("externalUsersList");
   const externalUserSelect = document.getElementById("external_user");
   const endDateInput = document.getElementById("end_date");
   const startDateInput = document.getElementById("start_date");
   const addProjectForm = document.getElementById("addProjectForm");
-  const estimated_duration = document.getElementById("estimated_duration");
 
-  // Actualizar fecha mínima de fin cuando cambia la fecha de inicio
-  startDateInput.addEventListener("change", function () {
-    endDateInput.setAttribute("min", this.value);
+  // === Lógica de Fechas ===
+  if (startDateInput && endDateInput) {
+    startDateInput.addEventListener("change", function () {
+      endDateInput.setAttribute("min", this.value);
+      // Si la fecha de fin es anterior a la nueva fecha de inicio, actualizarla
+      if (endDateInput.value && endDateInput.value < this.value) {
+        endDateInput.value = this.value;
+      }
+    });
+  }
 
-    // Si la fecha de fin es anterior a la nueva fecha de inicio, actualizarla
-    if (endDateInput.value && endDateInput.value < this.value) {
-      endDateInput.value = this.value;
-    }
-  });
+  // === Lógica de Usuarios Externos ===
+  if (addUserBtn) {
+    addUserBtn.addEventListener("click", function () {
+      const selectedOption =
+        externalUserSelect.options[externalUserSelect.selectedIndex];
 
-  // Función para añadir usuarios externos seleccionados a la lista
-  addUserBtn.addEventListener("click", function () {
-    const selectedOption =
-      externalUserSelect.options[externalUserSelect.selectedIndex];
+      if (selectedOption && selectedOption.value) {
+        // Verificar si el usuario ya está en la lista
+        const existingUser = document.querySelector(
+          `[data-user-id="${selectedOption.value}"]`,
+        );
+        if (existingUser) return;
 
-    if (selectedOption && selectedOption.value) {
-      // Verificar si el usuario ya está en la lista
-      const existingUser = document.querySelector(
-        `[data-user-id="${selectedOption.value}"]`,
-      );
-      if (existingUser) return;
+        // Crear etiqueta de usuario
+        const userTag = document.createElement("div");
+        userTag.className = "user-tag";
+        userTag.dataset.userId = selectedOption.value;
 
-      // Crear etiqueta de usuario
-      const userTag = document.createElement("div");
-      userTag.className = "user-tag";
-      userTag.dataset.userId = selectedOption.value;
+        // Crear input oculto para enviar el valor
+        const hiddenInput = document.createElement("input");
+        hiddenInput.type = "hidden";
+        hiddenInput.name = "external_users";
+        hiddenInput.value = selectedOption.value;
 
-      // Crear input oculto para enviar el valor
-      const hiddenInput = document.createElement("input");
-      hiddenInput.type = "hidden";
-      hiddenInput.name = "external_users";
-      hiddenInput.value = selectedOption.value;
+        // Añadir nombre e icono para eliminar
+        userTag.innerHTML = `
+                  ${selectedOption.text}
+                  <i class='bx bx-x' data-user-id="${selectedOption.value}"></i>
+              `;
 
-      // Añadir nombre e icono para eliminar
-      userTag.innerHTML = `
-                ${selectedOption.text}
-                <i class='bx bx-x' data-user-id="${selectedOption.value}"></i>
-            `;
+        userTag.appendChild(hiddenInput);
+        externalUsersList.appendChild(userTag);
 
-      userTag.appendChild(hiddenInput);
-      externalUsersList.appendChild(userTag);
-
-      // Deseleccionar la opción
-      externalUserSelect.selectedIndex = 0;
-    }
-  });
+        // Deseleccionar la opción
+        externalUserSelect.selectedIndex = 0;
+      }
+    });
+  }
 
   // Eliminar usuarios externos de la lista
-  externalUsersList.addEventListener("click", function (e) {
-    if (e.target.tagName === "I" && e.target.classList.contains("bx-x")) {
-      const userId = e.target.dataset.userId;
-      const userTag = document.querySelector(
-        `.user-tag[data-user-id="${userId}"]`,
-      );
-
-      if (userTag) {
-        userTag.remove();
+  if (externalUsersList) {
+    externalUsersList.addEventListener("click", function (e) {
+      if (e.target.tagName === "I" && e.target.classList.contains("bx-x")) {
+        const userId = e.target.dataset.userId;
+        const userTag = document.querySelector(
+          `.user-tag[data-user-id="${userId}"]`,
+        );
+        if (userTag) {
+          userTag.remove();
+        }
       }
-    }
-  });
+    });
+  }
 
-  // Enviar formulario
+  // === Lógica Dinámica de Clientes y Subclientes ===
+  const customerSelect = document.getElementById("customer");
+  const subCustomerItems = document.querySelectorAll(".customer-item");
+  const subCustomerSearch = document.getElementById("customer-search");
+
+  function filterSubcustomers() {
+    const selectedMainId = customerSelect.value;
+    const searchTerm = subCustomerSearch
+      ? subCustomerSearch.value.toLowerCase().trim()
+      : "";
+
+    subCustomerItems.forEach((item) => {
+      const parentId = item.dataset.parentId;
+      const subName = item.querySelector("span").textContent.toLowerCase();
+      const checkbox = item.querySelector('input[type="checkbox"]');
+
+      // Condición 1: Que pertenezca al MAIN customer seleccionado
+      const matchesParent = selectedMainId && parentId === selectedMainId;
+
+      // Condición 2: Que coincida con la barra de búsqueda (si hay texto)
+      const matchesSearch = subName.includes(searchTerm);
+
+      if (matchesParent && matchesSearch) {
+        item.style.display = "flex";
+        checkbox.disabled = false;
+      } else {
+        item.style.display = "none";
+        checkbox.disabled = true; // Importante: deshabilitar para que no se envíen ocultos
+        if (!matchesParent) {
+          checkbox.checked = false; // Desmarcar si cambiamos de MAIN customer
+        }
+      }
+    });
+  }
+
+  if (customerSelect) {
+    customerSelect.addEventListener("change", filterSubcustomers);
+    filterSubcustomers(); // Ejecutar al inicio por si ya hay un valor (Paso 2)
+  }
+
+  if (subCustomerSearch) {
+    subCustomerSearch.addEventListener("input", filterSubcustomers);
+  }
+
+  // === Envío de Formulario ===
   if (addProjectForm) {
     addProjectForm.addEventListener("submit", async function (e) {
       e.preventDefault();
-      // Seleccionar el botón y deshabilitarlo inmediatamente
+
       const submitBtn = this.querySelector(".submit-btn");
-      const originalText = submitBtn.innerHTML; // Guardamos "Create Task"
+      const originalText = submitBtn.innerHTML;
 
       // Bloquear botón y mostrar estado de carga
       submitBtn.disabled = true;
@@ -102,7 +149,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      formData = new FormData(addProjectForm);
+      const formData = new FormData(addProjectForm);
 
       try {
         const response = await fetch("/projects/create_project/", {
@@ -114,7 +161,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         if (!response.ok) {
-          // REHABILITAR BOTÓN EN CASO DE ERROR DEL SERVIDOR
           submitBtn.disabled = false;
           submitBtn.innerHTML = originalText;
           submitBtn.style.opacity = "1";
@@ -139,7 +185,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         window.location.href = "/projects/";
       } catch (error) {
-        // REHABILITAR BOTÓN EN CASO DE ERROR DE CONEXIÓN
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalText;
         submitBtn.style.opacity = "1";
@@ -152,53 +197,24 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
-
-  // Función para validar email
-  function isValidEmail(email) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
-  const customerSelect = document.getElementById("customer");
-  const subCustomerItems = document.querySelectorAll(".customer-item");
-
-  customerSelect.addEventListener("change", function () {
-    const selectedCustomerId = this.value;
-
-    subCustomerItems.forEach((item) => {
-      const checkbox = item.querySelector('input[type="checkbox"]');
-      const itemCustomerId = item.dataset.customerId;
-
-      if (itemCustomerId === selectedCustomerId) {
-        // Ocultar y desmarcar
-        item.style.display = "none";
-        checkbox.checked = false;
-        checkbox.disabled = true;
-      } else {
-        item.style.display = "flex";
-        checkbox.disabled = false;
-      }
-    });
-  });
 });
 
+// === Funciones Independientes ===
 async function getTeamUsers(teamId) {
   if (!teamId) return;
   try {
-    // Realizar la petición al backend
     const response = await fetch(
       `/projects/get-users-by-team/?team_id=${teamId}`,
     );
     const data = await response.json();
 
-    // Obtener el select de usuarios
     const teamUsersSelect = document.getElementById("team_users");
+    if (!teamUsersSelect) return;
 
-    // Limpiar las opciones actuales (excepto la primera)
     while (teamUsersSelect.options.length > 1) {
       teamUsersSelect.remove(1);
     }
 
-    // Añadir las nuevas opciones
     data.users.forEach((user) => {
       const option = document.createElement("option");
       option.value = user.id;

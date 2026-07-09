@@ -1,6 +1,7 @@
 from django.shortcuts import render
+# 1. Importas los modelos que SÍ pertenecen a la app de tareas
 from .models import Task, Status, Priority, User, SubTask
-from projects.models import Project
+from projects.models import Project, Customer, Project
 from teams.models import Team
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
@@ -70,44 +71,93 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
             data.append(task_info)
         return data
     
-    
+ 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal')
 def home(request):
     try:
         user = request.user
         show_history = request.GET.get('show_history') == 'true'
-        task_list = []
         
-        # Panel Administrador
-        if user.groups.filter(name='Panel Administrator').exists():
-            tasks_query = Task.objects.select_related('status', 'priority', 'project__customer')\
-            .prefetch_related('assigned_to')\
-                                     .order_by('project__name', 'task_number')
-            group_name = 'Panel Administrator'
+        # Parámetros de navegación jerárquica
+        cp_id = request.GET.get('cp_id')
+        sub_id = request.GET.get('sub_id')
+        
+        # Evaluar grupo del usuario
+        is_admin = user.groups.filter(name='Panel Administrator').exists()
+        is_internal = user.groups.filter(name='Aggregatum Internal').exists()
+        group_name = 'Panel Administrator' if is_admin else ('Aggregatum Internal' if is_internal else 'Unknown')
+
+        # ==========================================
+        # PASO 1: SELECCIONAR CLIENTE PRINCIPAL
+        # ==========================================
+        if not cp_id:
+            if is_admin:
+                main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
+            elif is_internal:
+                # Solo ve CPs de los que tiene proyectos asignados
+                main_customers = Customer.objects.filter(customer_type='MAIN', projects__team__members=user).distinct().order_by('name')
+            else:
+                main_customers = []
+
+            context = {
+                'selection_step': 1,
+                'main_customers': main_customers,
+                'group_name': group_name
+            }
+            return render(request, 'tasks.html', context)
+
+        # ==========================================
+        # PASO 2: SELECCIONAR SUBCLIENTE
+        # ==========================================
+        selected_cp = get_object_or_404(Customer, id=cp_id, customer_type='MAIN')
+        
+        if not sub_id:
+            # Buscar subclientes que pertenezcan a este Cliente Principal
+            sub_customers = Customer.objects.filter(customer_type='SUB', parent=selected_cp).order_by('name')
             
-        # Aggregatum Internal
-        elif user.groups.filter(name='Aggregatum Internal').exists():
+            context = {
+                'selection_step': 2,
+                'selected_cp': selected_cp,
+                'sub_customers': sub_customers,
+                'group_name': group_name
+            }
+            return render(request, 'tasks.html', context)
+
+        # ==========================================
+        # PASO 3: VER TAREAS FILTRADAS
+        # ==========================================
+        selected_sub = None
+        if sub_id != 'all':
+            selected_sub = get_object_or_404(Customer, id=sub_id, customer_type='SUB')
+
+        # Construir la query base según los permisos (tu código original)
+        if is_admin:
             tasks_query = Task.objects.select_related('status', 'priority', 'project__customer')\
-                                     .prefetch_related('assigned_to')\
-                                     .filter(
-                                         (Q(assigned_to=user) | Q(assigned_to__isnull=True)) &
-                                         Q(project__team__members=user)
-                                     )\
-                                     .order_by('project__name', 'task_number')
-            group_name = 'Aggregatum Internal'
+                                      .prefetch_related('assigned_to')
+        elif is_internal:
+            tasks_query = Task.objects.select_related('status', 'priority', 'project__customer')\
+                                      .prefetch_related('assigned_to')\
+                                      .filter(
+                                          (Q(assigned_to=user) | Q(assigned_to__isnull=True)) &
+                                          Q(project__team__members=user)
+                                      )
         else:
             return render(request, 'home.html')
-        
 
+        # --- APLICAR FILTROS DE LA JERARQUÍA ---
+        # 1. Filtrar siempre por el Cliente Principal (a través del proyecto)
+        tasks_query = tasks_query.filter(project__customer=selected_cp)
+        
+        # 2. Filtrar por Subcliente (si no eligió "Ver Todo")
+        if selected_sub:
+            tasks_query = tasks_query.filter(customer=selected_sub)
 
         # --- LÓGICA DE FILTRADO PARA EL HISTORIAL ---
         if show_history:
-            # MODO ARCHIVO: Solo proyectos que ya cerramos
             tasks_query = tasks_query.filter(project__active=False)
         else:
-            # MODO TRABAJO: Solo proyectos vivos    
             tasks_query = tasks_query.filter(project__active=True)
 
         tasks_query = tasks_query.order_by('project__name', 'task_number')
@@ -119,23 +169,30 @@ def home(request):
             'testing': tasks_query.filter(status=8).count(),
             'completed': tasks_query.filter(status=9).count(),
         }
+        
+        # NOTA: Asegúrate de tener la función get_task_data definida en tu archivo
         raw_task_list = get_task_data(tasks_query, include_members_assigned=True, group_name=group_name)
 
         grouped_tasks = defaultdict(list)
         for task in raw_task_list:
-            # Usamos el nombre del proyecto como clave
             project_key = task['project'] 
             grouped_tasks[project_key].append(task)
 
         context = {
-            'grouped_tasks': dict(grouped_tasks), # Convertimos a dict normal para el template
+            'selection_step': 3,
+            'selected_cp': selected_cp,
+            'selected_sub': selected_sub,
+            'grouped_tasks': dict(grouped_tasks), 
             'tasks_count': tasks_count,
-            'show_history': show_history, # Enviamos el estado al template
+            'show_history': show_history, 
+            'group_name': group_name,
         }
         return render(request, 'tasks.html', context)
-    
+        
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+    
+
 
 @require_http_methods(["GET"])
 @login_required
@@ -369,7 +426,7 @@ def task_details(request, task_id):
             base_seconds = int(task.base_hours.total_seconds())
         
         context = {
-            'task': task, 
+            'task': task.id, 
             'task_number': task_number_formatted,
             'id': task.id,
             'title': task.title,
@@ -383,7 +440,7 @@ def task_details(request, task_id):
             'end_date': task.end_date,
             'priority': task.priority,
             'status': task.status,
-            'project': task.project,
+            'project_id': task.project.id,
             'assigned_to': task.assigned_to.all(), 
             'doc_link': task.doc_link,
             'estimated_hours': formatted_duration, 

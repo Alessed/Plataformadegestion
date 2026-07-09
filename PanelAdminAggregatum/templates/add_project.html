@@ -30,10 +30,11 @@
           <div class="form-group">
             <label for="customer">Customer</label>
             <div class="select-wrapper">
-              <select id="customer" name="customer" required>
-                <option value="" disabled selected>Select customer</option>
-                {% for customer in customers %}
-                  <option value="{{ customer.id }}">{{ customer.name }}</option>
+              <!-- Si hay preselected, usamos estilos para bloquear el click pero permitimos que envíe el form -->
+              <select id="customer" name="customer" required {% if preselected_customer_id %}style="pointer-events: none; background-color: #f1f5f9; color: #475569;" tabindex="-1"{% endif %}>
+                <option value="" disabled {% if not preselected_customer_id %}selected{% endif %}>Select customer</option>
+                {% for customer in main_customers %}
+                  <option value="{{ customer.id }}" {% if customer.id == preselected_customer_id %}selected{% endif %}>{{ customer.name }}</option>
                 {% endfor %}
               </select>
               <i class='bx bx-chevron-down'></i>
@@ -73,15 +74,15 @@
         <div class="form-row">
             <div class="form-group">
             <label for="subcustomer">Subcustomers</label>
-            <input type="text" id="customer-search" placeholder="Search customer...">
+            <input type="text" id="customer-search" placeholder="Search subcustomer...">
             <div class="customer-list">
-                    {% for customer in customers %}
-                    <label class="customer-item" data-customer-id="{{ customer.id }}">
-                        <input type="checkbox" name="subcustomers" value="{{ customer.id }}">
-                        <span>{{ customer.name }}</span>
+                    <!-- Iteramos sobre sub_customers, inyectando parent_id -->
+                    {% for sub in sub_customers %}
+                    <label class="customer-item" data-customer-id="{{ sub.id }}" data-parent-id="{{ sub.parent.id }}">
+                        <input type="checkbox" name="subcustomers" value="{{ sub.id }}">
+                        <span>{{ sub.name }}</span>
                     </label>
                     {% endfor %}
-
             </div>
             <!-- <div class="select-wrapper">
               <select id="subcustomer" name="customer" required>
