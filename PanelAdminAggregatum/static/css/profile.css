@@ -173,3 +173,83 @@ section h2 {
 .cancel-btn:hover {
   background: #f43610;
 }
+
+/* Badge de En desarrollo */
+.badge-construction {
+    background: #fff3e0;
+    color: #ef6c00;
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-left: 10px;
+    border: 1px solid #ffe0b2;
+    vertical-align: middle;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+/* Tarjeta bloqueada */
+.construction-card {
+    position: relative;
+    background: #f5f5f5 !important;
+    overflow: hidden;
+}
+
+.construction-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255, 255, 255, 0.7);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #888;
+    font-size: 0.8rem;
+    font-weight: 600;
+    z-index: 2;
+}
+
+.construction-overlay i {
+    font-size: 1.5rem;
+    margin-bottom: 5px;
+}
+
+/* Lista de equipos en el perfil */
+.team-list-activity {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f8faff;
+    border-radius: 12px;
+    border: 1px dashed #d0d9ff;
+}
+
+.team-list-activity h4 {
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+    color: #1e88e5;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.teams-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.team-tag-profile {
+    background: white;
+    padding: 5px 15px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #333;
+    border: 1px solid #e0e6ed;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.no-data-text {
+    font-size: 0.85rem;
+    color: #999;
+    font-style: italic;
+}

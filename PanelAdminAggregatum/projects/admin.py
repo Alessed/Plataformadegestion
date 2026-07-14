@@ -16,7 +16,7 @@ class ProjectAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Main Information', {
-            'fields': ('name', 'description', 'project_type', 'customer', 'sub_customers', 'estimated_hours', 'active', 'team', 'status', 'external_users'),
+            'fields': ('name', 'description', 'project_type', 'customer', 'sub_customers', 'estimated_hours', 'active', 'team', 'status', 'external_users', 'created_by'),
         }),
         # Nueva sección para ver los tiempos sumados por las señales
         ('Time Metrics', {

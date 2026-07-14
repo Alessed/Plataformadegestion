@@ -19,7 +19,7 @@
     
     <div class="row">
       <!-- Aplicación 1: Tareas -->
-      {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+      {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' or user.groups.all.0.name == 'Project Manager'%}
       <div class="col-md-6 col-lg-4 mb-4">
         <a href={% url 'tasks_home' %} class="app-link">
           <div class="card app-card">
@@ -81,7 +81,7 @@
       </div> -->
 
       <!-- Aplicación 5: Equipos -->
-      {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+      {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' or user.groups.all.0.name == 'Project Manager' %}
       <div class="col-md-6 col-lg-4 mb-4">
         <a href={% url 'teams_home' %} class="app-link">
           <div class="card app-card">

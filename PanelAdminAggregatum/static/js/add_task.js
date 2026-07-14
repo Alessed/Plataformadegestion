@@ -6,7 +6,9 @@ document.addEventListener("DOMContentLoaded", function () {
   const startDateInput = document.getElementById("start_date");
   const estimatedEndDateInput = document.getElementById("estimated_end_date");
   const addTaskForm = document.getElementById("addTaskForm");
-
+  const projectSelect = document.getElementById("project");
+  const preselectionData = document.getElementById("preselection-data");
+  const subId = preselectionData ? preselectionData.dataset.subId : null;
   // Actualizar fecha mínima de fin estimado cuando cambia la fecha de inicio
   startDateInput.addEventListener("change", function () {
     estimatedEndDateInput.setAttribute("min", this.value);
@@ -19,7 +21,17 @@ document.addEventListener("DOMContentLoaded", function () {
       estimatedEndDateInput.value = this.value;
     }
   });
-
+  if (projectSelect.value) {
+    // Si el proyecto ya está seleccionado (por el servidor), cargamos usuarios y clientes
+    getUsers(projectSelect.value).then(() => {
+        // Una vez que getUsers (que es async) termine de llenar el select de clientes:
+        if (subId && subId !== 'all') {
+            const customerSelect = document.getElementById("customer");
+            // Intentamos seleccionar el subcliente que venía de la URL
+            customerSelect.value = subId;
+        }
+    });
+  }
   // Función para añadir usuarios seleccionados a la lista
   addUserBtn.addEventListener("click", function () {
     const selectedOption =

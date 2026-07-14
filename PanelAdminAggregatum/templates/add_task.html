@@ -21,14 +21,16 @@
             <label for="title">Title</label>
             <input type="text" id="title" name="title" required maxlength="64" placeholder="Enter task title (64 characters max.)">
           </div>
-          
+          <div id="preselection-data" data-sub-id="{{ preselected_sub|default:'' }}"></div>
           <div class="form-group">
             <label for="project">Project</label>
             <div class="select-wrapper">
               <select id="project" name="project" required onchange="getUsers(this.value)">
-                <option value="" disabled selected>Select project</option>
+                <option value="" disabled {% if projects|length != 1 %}selected{% endif %}>Select project</option>
                 {% for project in projects %}
-                  <option value="{{ project.id }}">{{ project.name }}</option>
+                  <option value="{{ project.id }}" {% if projects|length == 1 %}selected{% endif %}>
+                      {{ project.name }}
+                  </option>
                 {% endfor %}
               </select>
               <i class='bx bx-chevron-down'></i>

@@ -21,15 +21,15 @@
                     <div class="customer-row">
                         <h4 class="customer-label">
                             <i class='bx bx-user'></i> 
-                            {{ parent_customer }} 
-                            {% if sub_customer %}
+                            {{ identifier }}
+                            <!-- {% if sub_customer %}
                                 <span class="separator"> | </span> 
-                                <span class="sub-name">{{ sub_customer }}</span> 
-                            {% endif %}
+                                <span class="sub-name">{{ identifier }} </span> 
+                            {% endif %} -->
                         </h4>
                     </div>
                     <div class="title-status-row">
-                        <h3 class="task-title">{{ task_number }} - {{ title }}</h3>
+                        <h3 class="task-title">{{ title }}</h3>
                         <div class="status-badge-container">
                             <span class="task-status {% if status.status == 'Not Started' %}not-started{% else %}{{ status|lower }}{% endif %}">
                                 {{ status }}
@@ -47,7 +47,7 @@
                         <div class="info-section">
                             <h4>Project</h4>
                             <div class="project-badge">
-                                <i class='bx bx-folder'></i> <span>{{ project }}</span>
+                                <i class='bx bx-folder'></i> <span>{{ project_name }}</span>
                             </div>
                         </div>
                         <div class="info-section">

@@ -9,75 +9,71 @@ from uprofile.decorators import group_required
 # Create your views here.
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies', 'Project Manager')
 def home(request):
     try:
         user = request.user
-        print("USER", user)
-        team_list = []
 
-        def get_team_data():
-             data = []
-             if user.groups.filter(name='Panel Administrator').exists():
-                data = Team.objects.all()
-             else:
-                print("ENTRA A ELSE") 
-                data = user.teams.all()
-                print(data)
-             
-             print("DATA ",data)
-             return data
-            
+        # Obtener los grupos del usuario una sola vez
+        groups = set(user.groups.values_list('name', flat=True))
 
-        if user.groups.filter(name='Panel Administrator').exists():
-                teams_list = Team.objects.all()
-                context = {
-                    'teams': teams_list,
-                    'group_name': 'Panel Administrator',
-                }
+        # Si es administrador o Project Manager puede ver todos los equipos
+        is_admin = 'Panel Administrator' in groups
+        is_pm = 'Project Manager' in groups
 
+        if is_admin or is_pm:
+            teams = Team.objects.all()
         else:
-                groups = user.groups.values_list('name', flat=True)
-                teams_list = user.teams.all()
-                #print(groups)
-                context = {
-                    'teams': teams_list,
-                    'group_name': 'Aggregatum Internal' if 'Aggregatum Internal' in groups else 'Other Companies',
-                }
-            
-        return render(request, 'teams.html',context)
+            teams = user.teams.all()
+
+        if is_admin:
+            group_name = 'Panel Administrator'
+        elif is_pm:
+            group_name = 'Project Manager'
+        elif 'Aggregatum Internal' in groups:
+            group_name = 'Aggregatum Internal'
+        else:
+            group_name = 'Other Companies'
+
+        context = {
+            'teams': teams,
+            'group_name': group_name,
+        }
+
+        return render(request, 'teams.html', context)
+
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
     
+
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 # Mostrar formulario para agregar un nuevo proyecto
 def add_team(request):
     try:
-        context = {}
-        # Verificar que el usuario es del grupo 'Panel Administrator' para crear proyectos
+        user = request.user
+        groups = set(user.groups.values_list('name', flat=True))
+
         if request.method != 'GET':
             return render(request, 'teams.html')
-        else:
-            actual_user = request.user
-            if actual_user.groups.filter(name='Panel Administrator').exists():
-                teams = Team.objects.all()
-                users = User.objects.all()
-                # users = User.objects.filter(groups__name='Aggregatum Internal')
-                print(users)
-                context = {
-                    'teams': teams,
-                    'all_users': users,
-                }
-                
-                return render(request, 'add_team.html', context)
+
+        if 'Panel Administrator' in groups or 'Project Manager' in groups:
+            context = {
+                'teams': Team.objects.all(),
+                'all_users': User.objects.all(),
+            }
+
+            return render(request, 'add_team.html', context)
+
+        return HttpResponseForbidden("No tienes permisos para acceder a esta página.")
+
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
     
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def create_team(request):
     try:
         # Obtener datos del formulario
@@ -103,7 +99,7 @@ def create_team(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def edit_team(request, team_id):
     try:
         context = {}
@@ -126,7 +122,7 @@ def edit_team(request, team_id):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def update_team(request, team_id):
     try:
         team = get_object_or_404(Team, id=team_id)
@@ -155,7 +151,7 @@ def update_team(request, team_id):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def leave_team(request, team_id):
     try:
         print("Entra a team_leave")
@@ -173,7 +169,7 @@ def leave_team(request, team_id):
     
 @require_http_methods(["DELETE"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def delete_team(request, team_id):
     try:
         # Obtener el proyecto por ID

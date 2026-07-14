@@ -17,22 +17,28 @@ if (customerList) {
     const customerName = checkbox.parentElement.querySelector("span").textContent;
 
     if (checkbox.checked) {
-      // Evitar duplicados
-      if (selectedCustomers.querySelector(`[data-customer-id="${customerId}"]`)) return;
-
+      // 1. Crear el Chip
       const chip = document.createElement("div");
       chip.className = "user-chip";
       chip.dataset.customerId = customerId;
       chip.innerHTML = `
-        ${customerName}
-        <span class="remove-chip">&times;</span>
-        <input type="hidden" name="sub_customers" value="${customerId}">
+          ${customerName}
+          <span class="remove-chip">&times;</span>
+          <input type="hidden" name="sub_customers" value="${customerId}">
       `;
       selectedCustomers.appendChild(chip);
-    } else {
-      const chip = selectedCustomers.querySelector(`[data-customer-id="${customerId}"]`);
-      if (chip) chip.remove();
-    }
+      
+      // 2. Ocultar el item de la lista para que no se repita
+      checkbox.closest('.customer-item').style.display = 'none';
+      
+      // Quitar el texto de "vacío" si existía
+      const emptyText = selectedCustomers.querySelector('.empty-text');
+      if (emptyText) emptyText.remove();
+      }
+    else {
+        const chip = selectedCustomers.querySelector(`[data-customer-id="${customerId}"]`);
+        if (chip) chip.remove();
+      }
   });
 }
 
