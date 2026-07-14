@@ -168,27 +168,40 @@
                   </div>
 
                   <div class="subtasks-grid" id="subtasks-list">
-                      {% for subtask in task.subtasks.all %}
-                      <div class="subtask-card {% if subtask.is_completed %}is-completed{% endif %}" id="subtask-{{ subtask.id }}">
-                          <div class="subtask-check-wrapper">
-                              <input type="checkbox" class="subtask-checkbox"
-                                    {% if subtask.is_completed %}checked{% endif %} 
-                                    onchange="subtaskCompletedAction('{{ subtask.id }}', this.checked)">
-                          </div>
-                          <div class="subtask-content">
-                              <span class="subtask-title">{{ subtask.title }}</span>
-                              
-                                  <p class="subtask-desc">{{ subtask.description}}</p>
-                              
-                              <div class="subtask-footer">
-                                  <span class="subtask-time"><i class='bx bx-stopwatch'></i> {{ subtask.hours_display }} hrs</span>
-                              </div>
-                          </div>
-                      </div>
-                      {% empty %}
-                      <p class="no-subtasks-msg">No subtasks added yet.</p>
-                      {% endfor %}
-                  </div>
+                    {% for subtask in task.subtasks.all %}
+                    <div class="subtask-card {% if subtask.is_completed %}is-completed{% endif %}" id="subtask-{{ subtask.id }}">
+                        <div class="subtask-check-wrapper">
+                            <input type="checkbox" class="subtask-checkbox"
+                                {% if subtask.is_completed %}checked{% endif %} 
+                                onchange="subtaskCompletedAction('{{ subtask.id }}', this.checked)">
+                        </div>
+                        <div class="subtask-content">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                <span class="subtask-title">{{ subtask.title }}</span>
+                                
+                                <!-- Nuevos botones de acción -->
+                                <div class="subtask-actions">
+                                    <!-- Suponiendo que tienes una función o modal para abrir el form de edición -->
+                                    <button type="button" class="action-btn btn-edit" onclick="openEditSubtaskModal('{{ subtask.id }}', '{{ subtask.title }}', '{{ subtask.description }}', '{{ subtask.real_hours.total_seconds }}')" style="padding: 2px 6px; font-size: 0.8rem; background: none; border: none; cursor: pointer; color: #495057;">
+                                        <i class='bx bx-edit'></i>
+                                    </button>
+                                    <button type="button" class="action-btn btn-delete" onclick="deleteSubtask('{{ subtask.id }}')" style="padding: 2px 6px; font-size: 0.8rem; background: none; border: none; cursor: pointer; color: #e74c3c;">
+                                        <i class='bx bx-trash'></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <p class="subtask-desc">{{ subtask.description }}</p>
+                            
+                            <div class="subtask-footer">
+                                <span class="subtask-time"><i class='bx bx-stopwatch'></i> {{ subtask.hours_display }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="no-subtasks-msg">No subtasks added yet.</p>
+                    {% endfor %}
+                </div>
               </div>
             </div>
         </div>

@@ -34,6 +34,7 @@ urlpatterns = [
     path('notifications/', include('notifications.urls')),
     path('teams/', include('teams.urls')),
     path('profile/', include('uprofile.urls')),
+    path('users', include('users.urls')),
     path('i18n/', include('django.conf.urls.i18n')),
     path('favicon.ico', RedirectView.as_view(url='/static/img/favicon.ico')),
 ]

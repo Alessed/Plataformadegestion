@@ -10,9 +10,11 @@
         <!-- Header -->
         <div class="header-top">
             <h2>Customers</h2>
+            {% if user.groups.all.0.name == 'Panel Administrator'%}
             <a href="{% url 'add_customer' %}" class="add-btn">
                 <i class="fas fa-plus"></i> New Customer
             </a>
+            {% endif %}
         </div>
 
         <!-- Buscador -->
@@ -78,6 +80,7 @@
                         </div>
                     {% endif %}
 
+                    {% if user.groups.all.0.name == 'Panel Administrator'%}
                     <div class="card-actions">
                         <a href="{% url 'edit_customer' customer.id %}" class="action-btn btn-edit">
                             <i class="fas fa-pen"></i> Edit
@@ -86,6 +89,8 @@
                             <i class="fas fa-trash"></i> Delete
                         </button>
                     </div>
+                    {% endif %}
+                    
                 </div>
             {% empty %}
                 <div class="no-data">
@@ -100,22 +105,7 @@
 </section>
 
 <script>
-    // Buscador sencillo con JavaScript
-    document.getElementById('searchInput').addEventListener('keyup', function() {
-        let filter = this.value.toLowerCase();
-        let cards = document.querySelectorAll('.customer-card');
-        
-        cards.forEach(card => {
-            let name = card.querySelector('.customer-name').textContent.toLowerCase();
-            let code = card.querySelector('.customer-code') ? card.querySelector('.customer-code').textContent.toLowerCase() : '';
-            
-            if (name.includes(filter) || code.includes(filter)) {
-                card.style.display = 'flex';
-            } else {
-                card.style.display = 'none';
-            }
-        });
-    });
+
     // Función para eliminar adaptada a SweetAlert2
     function deleteCustomer(id) {
         Swal.fire({

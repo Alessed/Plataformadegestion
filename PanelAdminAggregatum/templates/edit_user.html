@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block main %}
+<link rel="stylesheet" href="{% static 'css/edit_user.css' %}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Incluye SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<div class="form-page-wrapper">
+    <!-- Header simulando el estilo de la imagen -->
+    <div class="page-header">
+        <h2>Edit User: {{ user_obj.username }}</h2>
+        <a href="{% url 'user_list' %}" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to list
+        </a>
+    </div>
+
+    <!-- Contenedor centrado para la tarjeta del formulario -->
+    <div class="form-card-container">
+        <div class="form-card">
+            <form action="{% url 'edit_user' user_obj.id %}" method="POST" id="editUserForm">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label>Username <span class="required">*</span></label>
+                    <input type="text" name="username" value="{{ user_obj.username }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address <span class="required">*</span></label>
+                    <input type="email" name="email" value="{{ user_obj.email }}" required>
+                </div>
+
+                <div class="form-group row-group">
+                    <div class="half-width">
+                        <label>First Name</label>
+                        <input type="text" name="first_name" value="{{ user_obj.first_name }}">
+                    </div>
+                    <div class="half-width">
+                        <label>Last Name</label>
+                        <input type="text" name="last_name" value="{{ user_obj.last_name }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>User Role (Group) <span class="required">*</span></label>
+                    <select name="group" required>
+                        {% for group in groups %}
+                            <option value="{{ group.id }}" 
+                                {% if user_obj.groups.first.id == group.id %}selected{% endif %}>
+                                {{ group.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-submit">Update User</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="{% static 'js/edit_user.js' %}"></script>
+
+{% if messages %}
+    <script>
+        {% for message in messages %}
+            Swal.fire({
+                icon: '{{ message.tags }}' === 'error' ? 'error' : 'success',
+                title: '{{ message.tags|title }}',
+                text: '{{ message }}',
+                confirmButtonColor: '#8dbc29'
+            });
+        {% endfor %}
+    </script>
+{% endif %}
+{% endblock %}

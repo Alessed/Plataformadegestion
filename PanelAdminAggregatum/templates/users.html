@@ -1,0 +1,178 @@
+{% extends 'base.html' %} 
+{% load static %}
+
+{% block main %}
+<link rel="stylesheet" href="{% static 'css/users.css' %}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Incluye SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<section class="users-section">
+    <div class="users-container">
+        
+        <!-- Header -->
+        <div class="header-top">
+            <h2>Users Management</h2>
+            <a href="{% url 'add_user' %}" class="add-btn">
+                <i class="fas fa-plus"></i> New User
+            </a>
+        </div>
+
+        <!-- Buscador -->
+        <div class="search-filters">
+            <div class="search-container">
+                <i class="fas fa-search"></i>
+                <input type="text" id="userSearchInput" class="search-input" placeholder="Search users by name, username or email...">
+            </div>
+        </div>
+
+        <!-- Tarjetas de Resumen (Dashboard) -->
+        <div class="users-summary">
+            <div class="summary-item">
+                <div class="summary-icon total">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="summary-count">{{ total_users }}</div>
+                <div class="summary-label">All Users</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-icon main">
+                    <i class="fas fa-building-user"></i>
+                </div>
+                <div class="summary-count">{{ internal_users }}</div>
+                <div class="summary-label">Aggregatum Internal</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-icon sub">
+                    <i class="fas fa-handshake"></i>
+                </div>
+                <div class="summary-count">{{ external_users }}</div>
+                <div class="summary-label">Other Companies</div>
+            </div>
+        </div>
+
+        <!-- Cuadrícula de Usuarios (Grid) -->
+        <div class="users-grid" id="usersGrid">
+            {% for user in users %}
+                <!-- Guardamos el rol en una variable temporal, si no tiene, queda vacío -->
+                {% with role_name=user.groups.first.name|default:"" %}
+                
+                <div class="user-card 
+                    {% if role_name == 'Panel Administrator' %} role-admin
+                    {% elif role_name == 'Aggregatum Internal' %} role-internal
+                    {% elif role_name == 'Project Manager' %} role-pm
+                    {% elif 'Other Companies' in role_name %} role-external
+                    {% else %} role-none {% endif %}">
+                    
+                    <div class="card-header">
+                        <span class="user-id">#{{ user.id }}</span>
+                        
+                        <span class="user-type-badge 
+                            {% if role_name == 'Panel Administrator' %} badge-admin
+                            {% elif role_name == 'Aggregatum Internal' %} badge-internal
+                            {% elif role_name == 'Project Manager' %} badge-pm
+                            {% elif 'Other Companies' in role_name %} badge-external
+                            {% else %} badge-none {% endif %}">
+                            {{ role_name|default:"NO ROLE" }}
+                        </span>
+                    </div>
+                    
+                    <h3 class="user-name">{{ user.first_name }} {{ user.last_name }}</h3>
+                    
+                    <div class="user-info">
+                        <i class="fas fa-user-circle"></i>
+                        <span>Username: <strong class="username-text">{{ user.username }}</strong></span>
+                    </div>
+                    <div class="user-info">
+                        <i class="fas fa-envelope"></i>
+                        <span class="email-text">{{ user.email }}</span>
+                    </div>
+
+                    <div class="card-actions">
+                        <a href="{% url 'edit_user' user.id %}" class="action-btn btn-edit">
+                            <i class="fas fa-pen"></i> Edit
+                        </a>
+                        
+                        <form action="{% url 'delete_user' user.id %}" method="POST" class="delete-form" style="display:inline; width: 100%;" id="deleteForm-{{ user.id }}">
+                            {% csrf_token %}
+                            <button type="button" class="action-btn btn-delete" onclick="confirmDelete('deleteForm-{{ user.id }}')">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                {% endwith %}
+            {% empty %}
+                <div class="no-data">
+                    <i class="fas fa-users-slash"></i>
+                    <h3>No users found</h3>
+                    <p>Start by adding a new user to the system.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+    </div>
+</section>
+
+<!-- Integración de mensajes de Django con SweetAlert -->
+{% if messages %}
+    <script>
+        {% for message in messages %}
+            Swal.fire({
+                icon: '{{ message.tags }}' === 'error' ? 'error' : 'success',
+                title: '{{ message.tags|title }}',
+                text: '{{ message }}',
+                confirmButtonColor: '#8dbc29'
+            });
+        {% endfor %}
+    </script>
+{% endif %}
+
+<script>
+    // Buscador de Usuarios Seguro y Único
+    const userSearch = document.getElementById('userSearchInput');
+    
+    if (userSearch) {
+        userSearch.addEventListener('keyup', function() {
+            let filter = this.value.trim().toLowerCase();
+            let cards = document.querySelectorAll('.user-card');
+            
+            cards.forEach(card => {
+                // Obtenemos los textos y evitamos errores usando el encadenamiento opcional (?.) por si algún campo viene vacío
+                let name = card.querySelector('.user-name')?.textContent.toLowerCase() || "";
+                let username = card.querySelector('.username-text')?.textContent.toLowerCase() || "";
+                let email = card.querySelector('.email-text')?.textContent.toLowerCase() || "";
+                
+                // Evaluamos si lo escrito coincide con alguno de los 3 campos
+                if (name.includes(filter) || username.includes(filter) || email.includes(filter)) {
+                    card.style.display = 'flex'; // Volvemos a mostrar la tarjeta
+                } else {
+                    card.style.display = 'none'; // Ocultamos la tarjeta
+                }
+            });
+        });
+    }
+
+    // Script para la confirmación de eliminación con SweetAlert
+    function confirmDelete(formId) {
+        Swal.fire({
+            title: '¿Estás seguro?',
+            text: "¡No podrás revertir esta acción!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e74c3c', // Rojo para el botón de eliminar
+            cancelButtonColor: '#8dbc29',  // Verde primary de tu paleta
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById(formId).submit();
+            }
+        });
+    }
+</script>
+{% endblock main %}

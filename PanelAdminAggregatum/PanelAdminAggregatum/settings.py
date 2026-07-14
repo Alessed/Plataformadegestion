@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'teams',
     'home',
     'notifications',
+    'users',
 ]
 
 LOGIN_REDIRECT_URL = '/'

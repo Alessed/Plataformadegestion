@@ -1,0 +1,123 @@
+.form-page-container {
+    padding: 30px;
+    background-color: #f8f9fc;
+    min-height: 100vh;
+    font-family: 'Segoe UI', sans-serif;
+
+}
+
+/*
+.page-header h1 {
+    color: #003366;
+    margin-bottom: 5px;
+    font-size: 24px;
+}
+*/
+
+/* Botón de regreso */
+
+
+.back-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--sidebar-color);
+    color: var(--text-color);
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--tran-03);
+    border: 1px solid var(--primary-color-light);
+}
+
+
+/* Tarjeta del Formulario */
+.form-card-container {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.form-card {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    max-width: 600px;
+    width: 100%;
+    /* Asegura que tome el espacio disponible hasta los 600px */
+    margin: 0 auto;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.row-group {
+    display: flex;
+    gap: 15px;
+}
+
+.half-width {
+    flex: 1;
+}
+
+.form-group label {
+    display: block;
+    color: #003366;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.required {
+    color: #d32f2f;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #495057;
+    box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #8CC63F;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(140, 198, 63, 0.2);
+}
+
+.help-text {
+    display: block;
+    color: #6c757d;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.btn-save {
+    background-color: #8CC63F;
+    color: white;
+    border: none;
+    padding: 12px;
+    width: 100%;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-save:hover {
+    background-color: #7ab332;
+}

@@ -395,7 +395,7 @@ def task_details(request, task_id):
     try:
         task = get_object_or_404(
             Task.objects.select_related('status', 'priority', 'project', 'project__customer', 'customer') #project__customer para traer el nombre del cliente
-                        .prefetch_related('assigned_to'),
+                        .prefetch_related('assigned_to', 'subtasks'),
             id=task_id
         )
         
@@ -426,7 +426,7 @@ def task_details(request, task_id):
             base_seconds = int(task.base_hours.total_seconds())
         
         context = {
-            'task': task.id, 
+            'task': task, 
             'task_number': task_number_formatted,
             'id': task.id,
             'title': task.title,
@@ -754,5 +754,42 @@ def subtask_completed(request, subtask_id):
             'progress': progress_val,
             'real_hours': float(h_val)
         })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+    
+
+    
+@require_http_methods(["POST"])
+@login_required
+def update_subtask(request, subtask_id):
+    try:
+        subtask = get_object_or_404(SubTask, id=subtask_id)
+        
+        subtask.title = request.POST.get('title')
+        subtask.description = request.POST.get('description')
+        
+        h_raw = request.POST.get('hours')
+        m_raw = request.POST.get('minutes')
+
+        if h_raw and m_raw:
+            subtask.real_hours = timedelta(hours=int(h_raw), minutes=int(m_raw))
+
+        subtask.save()
+        # La señal post_save actualizará las horas del padre automáticamente
+        
+        return JsonResponse({'status': 'success', 'message': 'Subtask updated successfully'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+@require_http_methods(["DELETE"])
+@login_required
+def delete_subtask(request, subtask_id):
+    try:
+        subtask = get_object_or_404(SubTask, id=subtask_id)
+        subtask.delete()
+        # La señal post_delete actualizará las horas del padre automáticamente
+        
+        return JsonResponse({'status': 'success', 'message': 'Subtask deleted successfully'})
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)

@@ -56,14 +56,22 @@
                         <span class="text nav-text">Tickets</span>
                     </a>
                 </li>
+
                 <li class="nav-link {% if request.resolver_match.url_name == 'customer_list' %}active{% endif %}">
                     <a href="{% url 'customer_list' %}">
                         <i class='bx bx-user-circle icon'></i>
                         <span class="text nav-text">Customers</span>
                     </a>
                 </li>
-                
-                
+
+                {% if user.groups.all.0.name == 'Panel Administrator'%}
+                <li class="nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">
+                    <a href="{% url 'user_list' %}">
+                        <i class='bx bx-group icon'></i> <!-- Icono actualizado -->
+                        <span class="text nav-text">Users</span>
+                    </a>
+                </li>
+                {% endif %}
                 <!-- <li class="nav-link {% if request.resolver_match.url_name == 'notifications_home' %}active{% endif %}">
                     <a href="{% url 'notifications_home' %}">
                         <i class='bx bx-bell icon'></i>
