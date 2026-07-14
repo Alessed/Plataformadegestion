@@ -1,178 +1,148 @@
-{% extends 'base.html' %} <!-- Asegúrate de extender de tu template base -->
+{% extends 'base.html' %}
 {% load static %}
+
 {% block main %}
-<link rel="stylesheet" href="{% static 'css/customers.css' %}">
-    <!-- Font Awesome para los íconos -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/customers.css' %}">
+
 <section class="customers-section">
-    <div class="customers-container">
-        
-        <!-- Header -->
-        <div class="header-top">
+    <div class="header-top">
+        <div>
             <h2>Customers</h2>
-            <a href="{% url 'add_customer' %}" class="add-btn">
-                <i class="fas fa-plus"></i> New Customer
-            </a>
+            <p style="color: #888; margin-top: 5px;">Manage your primary entities and their sub-clients</p>
         </div>
+        <a href="{% url 'add_customer' %}" class="add-btn">
+            <i class="fas fa-plus"></i> New Customer
+        </a>
+    </div>
 
-        <!-- Buscador -->
-        <div class="search-filters">
-            <div class="search-container">
-                <i class="fas fa-search"></i>
-                <input type="text" id="searchInput" class="search-input" placeholder="Search customers...">
-            </div>
-        </div>
-
-        <!-- Tarjetas de Resumen (Dashboard) -->
-        <div class="customers-summary">
-            <div class="summary-item">
-                <div class="summary-icon total">
-                    <i class="fas fa-building"></i>
-                </div>
-                <div class="summary-count">{{ summary.total }}</div>
-                <div class="summary-label">All Customers</div>
-            </div>
-
-            <div class="summary-item">
-                <div class="summary-icon main">
-                    <i class="fas fa-star"></i>
-                </div>
-                <div class="summary-count">{{ summary.main }}</div>
-                <div class="summary-label">Main Customers</div>
-            </div>
-
-            <div class="summary-item">
-                <div class="summary-icon sub">
-                    <i class="fas fa-sitemap"></i>
-                </div>
-                <div class="summary-count">{{ summary.sub }}</div>
-                <div class="summary-label">Sub-customers</div>
+    <!-- Summary Dashboard -->
+    <div class="customers-summary">
+        <div class="summary-item">
+            <div class="summary-icon total"><i class="fas fa-building"></i></div>
+            <div class="summary-details">
+                <span class="summary-count">{{ summary.total }}</span>
+                <span class="summary-label">Total Customers</span>
             </div>
         </div>
+        <div class="summary-item">
+            <div class="summary-icon main"><i class="fas fa-star"></i></div>
+            <div class="summary-details">
+                <span class="summary-count">{{ summary.main }}</span>
+                <span class="summary-label">Main Companies</span>
+            </div>
+        </div>
+        <div class="summary-item">
+            <div class="summary-icon sub"><i class="fas fa-sitemap"></i></div>
+            <div class="summary-details">
+                <span class="summary-count">{{ summary.sub }}</span>
+                <span class="summary-label">Sub-customers</span>
+            </div>
+        </div>
+    </div>
 
-        <!-- Cuadrícula de Clientes (Grid) -->
-        <div class="customers-grid" id="customersGrid">
-            {% for customer in customers %}
-                <div class="customer-card {% if customer.customer_type == 'MAIN' %}main-type{% else %}sub-type{% endif %}">
-                    
-                    <div class="card-header">
-                        <span class="customer-code">#{{ customer.code }}</span>
-                        {% if customer.customer_type == 'MAIN' %}
-                            <span class="customer-type-badge badge-main">MAIN</span>
-                        {% else %}
-                            <span class="customer-type-badge badge-sub">SUB</span>
-                        {% endif %}
+    <!-- Search -->
+    <div class="search-container">
+        <i class="fas fa-search" style="color: #aaa;"></i>
+        <input type="text" id="customerSearchInput" class="search-input" placeholder="Search by name or code (e.g. 001)...">
+    </div>
+
+    <!-- Grid -->
+    <div class="customers-grid" id="customersGrid">
+        {% for customer in customers %}
+            <div class="customer-card">
+                <div class="card-header">
+                    <span class="customer-code">#{{ customer.get_formatted_code }}</span>
+                    <span class="badge {% if customer.customer_type == 'MAIN' %}badge-main{% else %}badge-sub{% endif %}">
+                        {{ customer.customer_type }}
+                    </span>
+                </div>
+                
+                <h3 class="customer-name">{{ customer.name }}</h3>
+                
+                {% if customer.customer_type == 'SUB' and customer.parent %}
+                    <div class="parent-info">
+                        <i class="fas fa-link"></i>
+                        <span>Parent: <strong>{{ customer.parent.name }}</strong></span>
                     </div>
-                    
-                    <h3 class="customer-name">{{ customer.name }}</h3>
-                    
-                    {% if customer.customer_type == 'SUB' and customer.parent %}
-                        <div class="parent-info">
-                            <i class="fas fa-level-up-alt fa-rotate-90"></i>
-                            <span>Parent: <strong>{{ customer.parent.name }}</strong></span>
-                        </div>
-                    {% else %}
-                        <div class="parent-info" style="visibility: hidden;">
-                            <!-- Espacio reservado para que las tarjetas midan lo mismo -->
-                            <i class="fas fa-building"></i> <span>Main Company</span>
-                        </div>
-                    {% endif %}
-
-                    <div class="card-actions">
-                        <a href="{% url 'edit_customer' customer.id %}" class="action-btn btn-edit">
-                            <i class="fas fa-pen"></i> Edit
-                        </a>
-                        <button onclick="deleteCustomer({{ customer.id }})" class="action-btn btn-delete">
-                            <i class="fas fa-trash"></i> Delete
-                        </button>
+                {% else %}
+                    <div class="parent-info" style="background: transparent; border: 1px dashed #ddd;">
+                        <i class="fas fa-shield-alt" style="color: #8dbc29;"></i>
+                        <span>Main Entity</span>
                     </div>
-                </div>
-            {% empty %}
-                <div class="no-data">
-                    <i class="fas fa-folder-open"></i>
-                    <h3>No customers found</h3>
-                    <p>Start by adding a new main customer.</p>
-                </div>
-            {% endfor %}
-        </div>
+                {% endif %}
 
+                <div class="card-actions">
+                    <a href="{% url 'edit_customer' customer.id %}" class="action-btn btn-edit">
+                        <i class="fas fa-pen"></i> Edit
+                    </a>
+                    <button onclick="deleteCustomer({{ customer.id }})" class="action-btn btn-delete">
+                        <i class="fas fa-trash-alt"></i> Delete
+                    </button>
+                </div>
+            </div>
+        {% empty %}
+            <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #aaa;">
+                <i class="fas fa-folder-open" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                <p>No customers found.</p>
+            </div>
+        {% endfor %}
     </div>
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    // Buscador sencillo con JavaScript
-    document.getElementById('searchInput').addEventListener('keyup', function() {
-        let filter = this.value.toLowerCase();
-        let cards = document.querySelectorAll('.customer-card');
-        
-        cards.forEach(card => {
-            let name = card.querySelector('.customer-name').textContent.toLowerCase();
-            let code = card.querySelector('.customer-code') ? card.querySelector('.customer-code').textContent.toLowerCase() : '';
+    // Usamos el nuevo ID único
+    const searchBox = document.getElementById('customerSearchInput');
+    
+    if (searchBox) {
+        searchBox.addEventListener('input', function() {
+            let filter = this.value.toLowerCase().trim();
+            // Seleccionamos las tarjetas dentro del grid de clientes
+            let cards = document.querySelectorAll('#customersGrid .customer-card');
             
-            if (name.includes(filter) || code.includes(filter)) {
-                card.style.display = 'flex';
-            } else {
-                card.style.display = 'none';
-            }
+            console.log("Buscando:", filter); // Esto te servirá para ver en consola si detecta el texto
+
+            cards.forEach(card => {
+                let nameEl = card.querySelector('.customer-name');
+                let codeEl = card.querySelector('.customer-code');
+                
+                let name = nameEl ? nameEl.textContent.toLowerCase() : "";
+                let code = codeEl ? codeEl.textContent.toLowerCase() : "";
+
+                if (name.includes(filter) || code.includes(filter)) {
+                    card.style.display = ""; // Vuelve al estado original del CSS
+                } else {
+                    card.style.display = "none";
+                }
+            });
         });
-    });
-    // Función para eliminar adaptada a SweetAlert2
+    } else {
+        console.error("No se encontró el input con ID customerSearchInput");
+    }
+</script>
+<script>
     function deleteCustomer(id) {
         Swal.fire({
-            title: '¿Estás seguro?',
-            text: "Esta acción no se puede deshacer.",
+            title: 'Are you sure?',
+            text: "This will affect sub-customer associations.",
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#28a745', // Color verde para mantener la consistencia visual
-            cancelButtonColor: '#dc3545',
-            confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#8dbc29',
+            cancelButtonColor: '#e74c3c',
+            confirmButtonText: 'Yes, delete it',
             reverseButtons: true
         }).then((result) => {
-            // Si el usuario confirma la acción
             if (result.isConfirmed) {
                 fetch(`/projects/customers/delete/${id}/`, {
                     method: 'DELETE',
-                    headers: {
-                        'X-CSRFToken': '{{ csrf_token }}', 
-                        'Content-Type': 'application/json'
-                    }
-                })
-                .then(response => {
-                    if (!response.ok) throw new Error("Error en la respuesta del servidor");
-                    return response.json();
-                })
-                .then(data => {
-                    if(data.status === 'success') {
-                        // Alerta de éxito confirmando la eliminación
-                        Swal.fire({
-                            icon: 'success',
-                            title: '¡Eliminado!',
-                            text: data.message || 'El cliente ha sido eliminado exitosamente.',
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            window.location.reload(); // Recarga fluida de la pantalla
-                        });
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error',
-                            text: data.message || 'No se pudo eliminar el registro.'
-                        });
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Oops...',
-                        text: 'Ocurrió un error inesperado al intentar eliminar.'
-                    });
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                }).then(r => r.json()).then(data => {
+                    if(data.status === 'success') location.reload();
+                    else Swal.fire('Error', data.message, 'error');
                 });
             }
         });
     }
 </script>
-
 {% endblock main %}

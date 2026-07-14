@@ -49,7 +49,7 @@
                 </div>
               </div>
               
-              {% if status|lower != 'closed' %}
+              <!-- {% if status|lower != 'closed' %}
               <div class="info-section">
                   <h4>Active Status</h4>
                   <div class="project-badge {% if active %}active{% else %}inactive{% endif %}">
@@ -57,23 +57,45 @@
                       <span>{% if active %}Active{% else %}Inactive{% endif %}</span>
                   </div>
               </div>
-              {% endif %}
+              {% endif %} -->
+              <div class="info-section">
+                  <h4>Sub-Customers</h4>
+                  <div class="assigned-users">
+                    {% if sub_customers %}
+                      {% for sub in sub_customers %}
+                        <div class="user-badge sub-customer-item">
+                          <!-- Icono de edificio/sucursal para subclientes -->
+                          <div class="user-avatar" style="background-color: var(--toggle-color);">
+                              <i class='bx bx-store-alt'></i>
+                          </div>
+                          <div class="sub-info">
+                              <span class="user-name">{{ sub.name }}</span>
+                              <!-- <small class="date-label" style="display:block; font-size: 0.7rem;">Code: {{ sub.get_formatted_code }}</small> -->
+                          </div>
+                        </div>
+                      {% endfor %}
+                    {% else %}
+                      <p class="no-assigned">No sub-customers assigned</p>
+                    {% endif %}
+                  </div>
+              </div>
 
               <div class="info-section">
-              <h4>Google Drive link for Document</h4>
-                <div class="docs-container">
-                  {% if doc_link %}
-                    <a href="{{ doc_link }}" target="_blank" class="doc-badge">
-                      <i class='bx bx-file'></i>
-                      <span>DOCUMENTS</span>
-                    </a>
-                  {% endif %}
-                </div>
+                <h4>Google Drive link for Document</h4>
+                  <div class="docs-container">
+                    {% if doc_link %}
+                      <a href="{{ doc_link }}" target="_blank" class="doc-badge">
+                        <i class='bx bx-file'></i>
+                        <span>DOCUMENTS</span>
+                      </a>
+                    {% endif %}
+                  </div>
 
-                {% if not doc_link %}
-                  <p class="no-assigned">No documentation linked</p>
-                {% endif %}
-            </div>
+                  {% if not doc_link %}
+                    <p class="no-assigned">No documentation linked</p>
+                  {% endif %}
+              </div>
+              
             </div>
             
             <div class="task-info-column">
@@ -96,13 +118,13 @@
                     </div>
                   </div>
                   
-                  <div class="date-item">
+                  <!-- <div class="date-item">
                     <i class='bx bx-time'></i>
                     <div class="date-details">
                       <span class="date-label">Created</span>
                       <span class="date-value">{{ created_at }}</span>
                     </div>
-                  </div>
+                  </div> -->
 
                   <div class="date-item">
                     <i class='bx  bx-hourglass'></i> 
@@ -127,12 +149,18 @@
                       <span class="date-value">{{ total_estimated_tasks }}</span>
                     </div>
                   </div>
-
-                  
-
+                  <div class="date-item">
+                    <i class='bx bx-user-plus'></i>
+                    <div class="date-details">
+                      <span class="date-label">Created By</span>
+                      <span class="date-value">
+                          {% if created_by %}{{ created_by.get_full_name }}{% else %}Unknown{% endif %}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
-              
+                            
               <div class="info-section">
                 <h4>External Users</h4>
                 <div class="assigned-users">
@@ -152,7 +180,7 @@
           </div>
 
       {% for group in groups %}
-        {% if group.name == 'Panel Administrator' %}
+        {% if group.name == 'Panel Administrator' or group.name == 'Project Manager' %}
         <div class="project-actions">
           {% csrf_token %}
           <button class="action-btn view-tasks-btn" 

@@ -33,7 +33,7 @@ def parse_duration(value):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies', 'Project Manager')
 def home(request):
     try:
         user = request.user
@@ -84,6 +84,7 @@ def home(request):
         is_admin = 'Panel Administrator' in groups
         is_internal = 'Aggregatum Internal' in groups
         is_external = 'Other Companies' in groups
+        is_pm = 'Project Manager' in groups
 
         context = {}
 
@@ -91,7 +92,7 @@ def home(request):
         # PASO 1: INTERFAZ DE SELECCIÓN DE CLIENTE
         # ==========================================
         if selection_mode:
-            if is_admin:
+            if is_admin or is_pm:
                 main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
             elif is_internal:
                 teams = Team.objects.filter(members=user)
@@ -102,12 +103,21 @@ def home(request):
                 main_customers = Customer.objects.filter(customer_type='MAIN', projects__external_users=user, projects__active=True).distinct().order_by('name')
             else:
                 main_customers = []
-
+            
+            if is_admin:
+                group_name = 'Panel Administrator'
+            elif is_pm:
+                group_name = 'Project Manager'
+            elif is_internal:
+                group_name = 'Aggregatum Internal'
+            else:
+                group_name = 'Other Companies'
             context = {
                 'selection_step': 1,
                 'selection_mode': True,
                 'main_customers': main_customers,
-                'group_name': 'Panel Administrator' if is_admin else ('Aggregatum Internal' if is_internal else 'Other Companies')
+                'group_name': group_name,
+                
             }
             return render(request, 'projects.html', context)
 
@@ -118,7 +128,7 @@ def home(request):
             selected_customer = get_object_or_404(Customer, id=customer_id, customer_type='MAIN')
             project_list = []
 
-            if is_admin:
+            if is_admin or is_pm:
                 # Filtramos los proyectos SOLO de este cliente
                 projects_qs = Project.objects.filter(customer=selected_customer)
                 
@@ -133,10 +143,13 @@ def home(request):
                 projects = projects_qs.select_related('status', 'team').values(
                             'id', 'name', 'customer__name', 'team', 'status', 'start_date'
                         ).order_by('status_id')
-                project_list = get_project_data(projects, include_members=True, group_name='Panel Administrator')
+                project_list = get_project_data(
+                    projects,
+                    include_members=True,
+                    group_name='Panel Administrator' if is_admin else 'Project Manager'
+                )
                 context['projects_count'] = projects_count
-                context['group_name'] = 'Panel Administrator'
-
+                context['group_name'] = 'Panel Administrator' if is_admin else 'Project Manager'
             elif is_internal:
                 teams = Team.objects.filter(members=user)
                 projects = Project.objects.filter(customer=selected_customer, team__in=teams, active=True).values(
@@ -165,51 +178,48 @@ def home(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator')
-# Mostrar formulario para agregar un nuevo proyecto
+@group_required('Panel Administrator', 'Project Manager')
 def add_project(request):
     try:
-        context = {}
-        if request.method != 'GET':
-            return render(request, 'projects.html')
-        else:
-            actual_user = request.user
-            if actual_user.groups.filter(name='Panel Administrator').exists():
-                # 1. Capturamos si viene un cliente preseleccionado en la URL
-                preselected_customer_id = request.GET.get('customer_id')
+        # Capturamos si viene un cliente preseleccionado en la URL
+        preselected_customer_id = request.GET.get('customer_id')
 
-                # 2. SEPARAMOS LOS CLIENTES: Solo MAIN para el Select, Solo SUB para la lista
-                main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
-                sub_customers = Customer.objects.filter(customer_type='SUB').order_by('name')
-                
-                teams = Team.objects.all()
-                project_types = Project._meta.get_field('project_type').choices
-                statuses = Status.objects.filter(category='project').order_by('id')
-                external_users = User.objects.filter(groups__name='Other Companies', is_active=True).values('id', 'first_name', 'last_name').order_by('id')
-                
-                context = {
-                    'teams': teams,
-                    'main_customers': main_customers, # <- Usamos la nueva variable
-                    'sub_customers': sub_customers,   # <- Usamos la nueva variable
-                    'preselected_customer_id': int(preselected_customer_id) if preselected_customer_id else None,
-                    'statuses': statuses,
-                    'external_users': external_users,
-                    'project_types': project_types,
-                }
-                
-                return render(request, 'add_project.html', context)
+        # Clientes
+        main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
+        sub_customers = Customer.objects.filter(customer_type='SUB').order_by('name')
+        print(sub_customers)
+        print(main_customers)
+        context = {
+            'teams': Team.objects.all(),
+            'main_customers': main_customers,
+            'sub_customers': sub_customers,
+            'preselected_customer_id': int(preselected_customer_id) if preselected_customer_id else None,
+            'statuses': Status.objects.filter(category='project').order_by('id'),
+            'external_users': User.objects.filter(
+                groups__name='Other Companies',
+                is_active=True
+            ).values(
+                'id', 'first_name', 'last_name'
+            ).order_by('id'),
+            'project_types': Project._meta.get_field('project_type').choices,
+        }
+
+        return render(request, 'add_project.html', context)
+
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
-
+ 
         
     
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def create_project(request):
     try:
         # Obtener datos del formulario
         # name = request.POST.get('name')
+        title = request.POST.get('title')
+
         customer_id = request.POST.get('customer')
         print(customer_id)
         customer = get_object_or_404(Customer, id=customer_id)
@@ -244,6 +254,7 @@ def create_project(request):
         status = get_object_or_404(Status, id=status_id) if status_id else None
         print("Antes del project create")
         project = Project.objects.create(
+            # title=title,
             name="",
             description=description,
             project_type=project_type,
@@ -253,7 +264,8 @@ def create_project(request):
             end_date=end_date,
             team=assigned_team,
             status=status,
-            active=active
+            active=active,
+            created_by=request.user
         )        
     
         print("Despues del project create")
@@ -313,14 +325,16 @@ def create_project(request):
         
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies', 'Project Manager')
 def project_details(request, project_id):
 
     user = request.user
 
     # Si es administrador, puede ver todo
     try:
-        if user.groups.filter(name='Panel Administrator').exists():
+        groups = set(user.groups.values_list('name', flat=True))
+
+        if 'Panel Administrator' in groups or 'Project Manager' in groups:
             project = Project.objects.get(id=project_id)
         else:
             project = Project.objects.get(
@@ -328,7 +342,6 @@ def project_details(request, project_id):
                 Q(external_users=user),
                 id=project_id
             )
-
     except Project.DoesNotExist:
         messages.warning(
             request,
@@ -340,6 +353,7 @@ def project_details(request, project_id):
         'id': project.id,
         'name': project.name,
         'customer': project.customer,
+        'sub_customers': project.sub_customers.all(),
         'status': project.status.status,
         'active': project.active,
         'start_date': project.start_date,
@@ -353,13 +367,14 @@ def project_details(request, project_id):
         'estimated_hours':project.estimated_hours_hms(),
         'total_estimated_tasks': project.total_estimated_tasks_hms(), # Suma de tareas
         'total_real_hours': project.total_real_hms(), # Tiempo real acumulado
+        'created_by': project.created_by,
     }
 
     return render(request, 'project_details.html', context)
     
 @require_http_methods(["DELETE"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def delete_project(request, project_id):
     try:
         # Obtener el proyecto por ID
@@ -372,7 +387,7 @@ def delete_project(request, project_id):
     
 @require_http_methods(["UPDATE", "PUT"]) # UPDATE suele mapear a PUT en fetch
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def change_activity(request, project_id):
     try:
         project = get_object_or_404(Project, id=project_id)
@@ -393,20 +408,29 @@ def change_activity(request, project_id):
     
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def edit_project(request, project_id):
     try:
         context = {}
         # Obtener el proyecto por ID
         project  = get_object_or_404(Project, id=project_id)
-        # Subcustomers ya asignados
+        # 1. Obtener el cliente principal del proyecto
+        main_customer = project.customer
+
+        # 2. Filtrar SOLO subclientes que pertenecen a este cliente principal
+        all_eligible_subs = Customer.objects.filter(
+            customer_type='SUB', 
+            parent=main_customer
+        ).order_by('name')
+
+        # 3. Identificar los ya seleccionados
         selected_subcustomers = project.sub_customers.all()
 
-        # Customers disponibles (excluye customer principal y subcustomers ya asignados)
-        available_customers = Customer.objects.exclude(
-            Q(id=project.customer.id) 
-            # Q(id__in=selected_subcustomers.values_list('id', flat=True))
+        # 4. Los disponibles son los del mismo padre que NO están en el proyecto todavía
+        available_sub_customers = all_eligible_subs.exclude(
+            id__in=selected_subcustomers.values_list('id', flat=True)
         )
+
         # Obtener equipos, estados y usuarios externos
         teams = Team.objects.all()
         statuses = Status.objects.filter(category='project').order_by('id')
@@ -417,7 +441,7 @@ def edit_project(request, project_id):
             'name': project.name,
             'customer': project.customer,
             'sub_customers': selected_subcustomers,              # seleccionados
-            'available_customers': available_customers,          # lista limpia
+            'available_customers': available_sub_customers,          # lista limpia
             'status': project.status,
             'active': project.active,
             'start_date': project.start_date,
@@ -440,7 +464,7 @@ def edit_project(request, project_id):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def update_project(request, project_id):
     try:
         # Obtener el proyecto por ID
@@ -494,7 +518,7 @@ def update_project(request, project_id):
 #Completar Project    
 @require_http_methods(["PUT"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def complete_project(request, project_id):
     try:
         project = get_object_or_404(Project, id=project_id)
@@ -532,7 +556,7 @@ def complete_project(request, project_id):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def customer_list(request):
     """Lista de clientes con cálculos para las tarjetas de resumen"""
     try:
@@ -558,7 +582,7 @@ def customer_list(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def add_customer(request):
     """Muestra el formulario de creación"""
     try:
@@ -579,7 +603,7 @@ def add_customer(request):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def create_customer(request):
     """Procesa el guardado de un nuevo cliente con secuencia estricta de códigos"""
     try:
@@ -641,7 +665,7 @@ def create_customer(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def edit_customer(request, customer_id):
     """Muestra el formulario de edición con los datos cargados"""
     try:
@@ -667,7 +691,7 @@ def edit_customer(request, customer_id):
 
 @require_http_methods(["POST", "PUT"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def update_customer(request, customer_id):
     """Procesa la actualización de datos con validaciones de redundancia y cruces"""
     try:
@@ -732,7 +756,7 @@ def update_customer(request, customer_id):
     
 @require_http_methods(["DELETE", "POST"])
 @login_required
-@group_required('Panel Administrator')
+@group_required('Panel Administrator', 'Project Manager')
 def delete_customer(request, customer_id):
     """Elimina un cliente o subcliente resguardando las dependencias jerárquicas"""
     try:

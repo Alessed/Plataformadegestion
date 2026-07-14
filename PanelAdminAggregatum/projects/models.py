@@ -99,8 +99,16 @@ class Project(models.Model):
         ('delivery', 'Delivery'),
         ('fulltime', 'Fulltime'),
     ]
-        
-    name = models.CharField(_('Name'), max_length=64,editable=False)
+    created_by = models.ForeignKey(
+        User, 
+        verbose_name=_('Created By'), 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True,
+        related_name='created_projects'
+    )
+    title = models.CharField(_('Project Title'), max_length=128, blank=True, null=True)
+    name = models.CharField(_('Project ID (ISO)'), max_length=64,editable=False)
     description = models.TextField(_('Description'), blank=True, null=True)
     project_type = models.CharField(_('Project type'),max_length=24,choices=PROJECT_CHOICES, null=True, blank=True)
     # estimated_hours = models.DecimalField(
@@ -180,18 +188,17 @@ class Project(models.Model):
         if is_new and not self.name:
             if self.start_date:
                 month_num = self.start_date.month
-                year = self.start_date.year
             else:
                 month_num = self.created_at.month
-                year = self.created_at.year
             custom = self.customer
             month = MESES_ES.get(month_num, "UNK")
+            month_str = f"{month_num:02d}"
             project_type_label = self.get_project_type_display()
 
             custom_name = self.customer.name
 
             # self.name = f"OTG-{self.id:03d}_{month}_{project_type_label.upper()} {custom_name.upper()}"
-            self.name = f"OTG_{month}_{project_type_label.upper()} {custom_name.upper()}"
+            self.name = f"OTG_{month_str}_{project_type_label.upper()} {custom_name.upper()}"
             super().save(update_fields=["name"])
 
 

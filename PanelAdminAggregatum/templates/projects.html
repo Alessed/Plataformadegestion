@@ -24,7 +24,7 @@
         </div>
 
         <!-- Botón New Project visible en ambos pasos para Administradores -->
-        {% if group_name == 'Panel Administrator' %}
+        {% if group_name == 'Panel Administrator' or group_name == 'Project Manager'%}
           {% if not selection_mode %}
             <!-- Paso 2: Envía el ID del cliente seleccionado para autocompletar el formulario -->
             <button class="add-project-btn" onclick="window.location.href='{% url 'add_project' %}?customer_id={{ selected_customer.id }}'">
@@ -89,7 +89,7 @@
     <!-- ======================================================== -->
     {% else %}
 
-      {% if group_name == "Panel Administrator" %}
+      {% if group_name == "Panel Administrator" or group_name == "Project Manager" %}
       <div class="projects-dashboard-horizontal">
         <div class="stat-card">
           <div class="stat-icon"><i class='bx bx-folder'></i></div>

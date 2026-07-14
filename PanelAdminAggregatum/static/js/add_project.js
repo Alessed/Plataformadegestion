@@ -78,32 +78,31 @@ document.addEventListener("DOMContentLoaded", function () {
   const subCustomerSearch = document.getElementById("customer-search");
 
   function filterSubcustomers() {
-    const selectedMainId = customerSelect.value;
-    const searchTerm = subCustomerSearch
-      ? subCustomerSearch.value.toLowerCase().trim()
-      : "";
-
+    const selectedMainId = customerSelect.value ? customerSelect.value.toString().trim() : "";
+    const searchTerm = subCustomerSearch ? subCustomerSearch.value.toLowerCase().trim() : "";
+    
+    //console.log("Filtrando para el padre ID:", selectedMainId); // Debug por si falla
     subCustomerItems.forEach((item) => {
-      const parentId = item.dataset.parentId;
-      const subName = item.querySelector("span").textContent.toLowerCase();
-      const checkbox = item.querySelector('input[type="checkbox"]');
+        // 2. Obtenemos el ID del padre del atributo data y lo limpiamos
+        const parentId = item.dataset.parentId ? item.dataset.parentId.toString().trim() : "0";
+        const subName = item.querySelector("span").textContent.toLowerCase();
+        const checkbox = item.querySelector('input[type="checkbox"]');
 
-      // Condición 1: Que pertenezca al MAIN customer seleccionado
-      const matchesParent = selectedMainId && parentId === selectedMainId;
+        // 3. Lógica de coincidencia:
+        // Debe tener un cliente seleccionado Y el ID del padre debe coincidir exactamente
+        const matchesParent = (selectedMainId !== "" && parentId === selectedMainId);
+        const matchesSearch = subName.includes(searchTerm);
 
-      // Condición 2: Que coincida con la barra de búsqueda (si hay texto)
-      const matchesSearch = subName.includes(searchTerm);
-
-      if (matchesParent && matchesSearch) {
-        item.style.display = "flex";
-        checkbox.disabled = false;
-      } else {
-        item.style.display = "none";
-        checkbox.disabled = true; // Importante: deshabilitar para que no se envíen ocultos
-        if (!matchesParent) {
-          checkbox.checked = false; // Desmarcar si cambiamos de MAIN customer
+        if (matchesParent) {
+            // Si pertenece al cliente, el buscador decide si se ve
+            item.style.display = matchesSearch ? "flex" : "none";
+            checkbox.disabled = false;
+        } else {
+            // Si NO pertenece al cliente, se oculta SIEMPRE y se desactiva
+            item.style.display = "none";
+            checkbox.disabled = true;
+            checkbox.checked = false; // Limpieza de seguridad
         }
-      }
     });
   }
 
@@ -197,7 +196,17 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
+  if (customerSelect) {
+    customerSelect.addEventListener("change", filterSubcustomers);
+    
+    // Ejecutamos inmediatamente
+    filterSubcustomers();
+    
+    // Por si el navegador tarda en renderizar el valor "selected" de Django (Paso 2)
+    setTimeout(filterSubcustomers, 100); 
+}
 });
+
 
 // === Funciones Independientes ===
 async function getTeamUsers(teamId) {

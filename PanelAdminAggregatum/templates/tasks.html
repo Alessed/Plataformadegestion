@@ -17,9 +17,18 @@
             </a>
             <h2 style="margin: 0;">Select Sub-customer for <span style="color: #10b981;">{{ selected_cp.name }}</span></h2>
           {% elif selection_step == 3 %}
-            <a href="?cp_id={{ selected_cp.id }}" class="action-btn" style="text-decoration: none; display: flex; align-items: center; gap: 5px; padding: 8px 12px; background: #f1f5f9; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.9rem;">
-              <i class='bx bx-arrow-back'></i> Back
-            </a>
+            {% if has_multiple_subs %}
+              <!-- Si tiene varios, regresa a la lista de subclientes -->
+              <a href="?cp_id={{ selected_cp.id }}" class="action-btn" style="text-decoration: none; display: flex; align-items: center; gap: 5px; padding: 8px 12px; background: #f1f5f9; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.9rem;">
+                <i class='bx bx-arrow-back'></i> Back
+              </a>
+            {% else %}
+              <!-- Si solo tiene uno o ninguno (saltó el paso), regresa a la lista de clientes principales -->
+              <a href="{% url 'tasks_home' %}" class="action-btn" style="text-decoration: none; display: flex; align-items: center; gap: 5px; padding: 8px 12px; background: #f1f5f9; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.9rem;">
+                <i class='bx bx-arrow-back'></i> Back
+              </a>
+            {% endif %}
+
             <h2 style="margin: 0;">Tasks: <span style="color: #10b981;">{% if selected_sub %}{{ selected_sub.name }}{% else %}All {{ selected_cp.name }}{% endif %}</span></h2>
           {% else %}
             <h2>(Tasks)</h2>
@@ -27,9 +36,19 @@
           {% endif %}
         </div>
 
-        {% if selection_step == 1 %}
-          <button class="add-task-btn" onclick="window.location.href='{% url 'add_task' %}'"><i class='bx bx-plus'></i> New Task</button>
+
+        {% if selection_step == 1 or selection_step == 2 or selection_step == 3 %}
+          <!-- <button class="add-task-btn" onclick="window.location.href='{% url 'add_task' %}'">
+            <i class='bx bx-plus'></i> New Task
+          </button> -->
+          <button class="add-task-btn" 
+                  onclick="window.location.href='{% url 'add_task' %}{% if selected_cp %}?cp_id={{ selected_cp.id }}{% if selected_sub %}&sub_id={{ selected_sub.id }}{% endif %}{% endif %}'">
+              <i class='bx bx-plus'></i> New Task
+          </button>
         {% endif %}
+        <!-- {% if selection_step == 1 %}
+          <button class="add-task-btn" onclick="window.location.href='{% url 'add_task' %}'"><i class='bx bx-plus'></i> New Task</button>
+        {% endif %} -->
       </div>
       
       <!-- Filtros de Búsqueda (Solo en Paso 3) -->
@@ -167,7 +186,8 @@
             <div class="timeline-item priority-{{task.priority}}"> 
               <div class="timeline-content">
                 <div class="task-header">
-                  <h4 class="task-number">#{{ task.task_number|stringformat:"02d" }}</h4>
+                  <h4 class="task-number" style="font-size: 0.9rem;">{{ task.identifier }}</h4>
+                  <!-- <h4 class="task-number">{{ task.task_number|stringformat:"02d" }}</h4> -->
                   <div class="task-status {{task.status_class}}">{{task.status}}</div> 
                 </div>
                 
@@ -177,7 +197,7 @@
 
                 <div class="task-details">
                   <div class="task-customer">
-                    <i class='bx bx-user'></i> {{ task.customer_name }}
+                    <i class='bx bx-user'></i> {{ task.display_customer }}
                   </div>
 
                   <div class="task-meta">
