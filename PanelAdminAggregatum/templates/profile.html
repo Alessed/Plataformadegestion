@@ -80,22 +80,46 @@
 
       </div>
 
-      <h3 class="mt-30">Activity</h3>
+      <h3 class="mt-30">
+          Activity 
+          <span class="badge-construction">
+              <i class='bx bx-wrench'></i> In Development
+          </span>
+      </h3>
 
       <div class="stats-grid">
-        <div class="stat-card">
-          <p class="stat-number">{{ teams|length }}</p>
-          <p class="stat-label">Assigned teams</p>
-        </div>
+          <!-- <div class="stat-card">
+              <p class="stat-number">{{ teams|length }}</p>
+              <p class="stat-label">Assigned teams</p>
+          </div> -->
 
-        <!-- <div class="stat-card">
-          <p class="stat-number">12</p>
-          <p class="stat-label">Tickes created</p>
-        </div> -->
+          <div class="stat-card construction-card">
+              <div class="construction-overlay">
+                  <i class='bx bx-lock-alt'></i>
+                  <span>Coming Soon</span>
+              </div>
+              <p class="stat-number">--</p>
+              <p class="stat-label">Task Performance</p>
+          </div>
+      </div>
+
+      <!-- Lista de equipos (ya funcional) -->
+      <div class="team-list-activity">
+          <h4><i class='bx bx-group'></i> Current Teams</h4>
+          {% if teams %}
+              <div class="teams-flex">
+                  {% for team in teams %}
+                      <div class="team-tag-profile">
+                          {{ team.name }}
+                      </div>
+                  {% endfor %}
+              </div>
+          {% else %}
+              <p class="no-data-text">You are not assigned to any team yet.</p>
+          {% endif %}
+      </div>
 
     </div>
-
-  </div>
 
   </div>
   

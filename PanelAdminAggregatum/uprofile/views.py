@@ -6,8 +6,12 @@ import json
 from django.contrib.auth.models import User
 # Create your views here.
 def home(request):
-
-    return render(request, 'profile.html')
+    user_teams = request.user.teams.all()
+    
+    context = {
+        'teams': user_teams,
+    }
+    return render(request, 'profile.html', context)
 
 @require_http_methods(["POST"])
 @login_required

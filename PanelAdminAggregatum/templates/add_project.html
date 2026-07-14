@@ -28,10 +28,9 @@
           </div> -->
 
           <div class="form-group">
-            <label for="customer">Customer</label>
+            <label for="customer">Main Customer *</label>
             <div class="select-wrapper">
-              <!-- Si hay preselected, usamos estilos para bloquear el click pero permitimos que envíe el form -->
-              <select id="customer" name="customer" required {% if preselected_customer_id %}style="pointer-events: none; background-color: #f1f5f9; color: #475569;" tabindex="-1"{% endif %}>
+              <select id="customer" name="customer" required {% if preselected_customer_id %}style="pointer-events: none; background-color: #f1f5f9;"{% endif %}>
                 <option value="" disabled {% if not preselected_customer_id %}selected{% endif %}>Select customer</option>
                 {% for customer in main_customers %}
                   <option value="{{ customer.id }}" {% if customer.id == preselected_customer_id %}selected{% endif %}>{{ customer.name }}</option>
@@ -72,28 +71,19 @@
 
         </div>
         <div class="form-row">
-            <div class="form-group">
-            <label for="subcustomer">Subcustomers</label>
-            <input type="text" id="customer-search" placeholder="Search subcustomer...">
-            <div class="customer-list">
-                    <!-- Iteramos sobre sub_customers, inyectando parent_id -->
-                    {% for sub in sub_customers %}
-                    <label class="customer-item" data-customer-id="{{ sub.id }}" data-parent-id="{{ sub.parent.id }}">
-                        <input type="checkbox" name="subcustomers" value="{{ sub.id }}">
-                        <span>{{ sub.name }}</span>
-                    </label>
-                    {% endfor %}
+            <div class="form-group full-width">
+              <label for="subcustomer">Sub-customers (Filtered by selection)</label>
+              <input type="text" id="customer-search" placeholder="Search subcustomer..." class="search-input mb-2">
+              <div class="customer-list" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 8px;">
+                  {% for sub in sub_customers %}
+                  <!-- USAR parent_id directamente es más seguro que parent.id -->
+                  <label class="customer-item" data-parent-id="{{ sub.parent.id|default:'0' }}" style="display: none; align-items: center; gap: 10px; padding: 5px 0;">
+                      <input type="checkbox" name="subcustomers" value="{{ sub.id }}">
+                      <span>{{ sub.name }}</span>
+                  </label>
+                  {% endfor %}
+              </div>
             </div>
-            <!-- <div class="select-wrapper">
-              <select id="subcustomer" name="customer" required>
-                <option value="" disabled selected>Select customer</option>
-                {% for customer in customers %}
-                  <option value="{{ customer.id }}">{{ customer.name }}</option>
-                {% endfor %}
-              </select>
-              <i class='bx bx-chevron-down'></i>
-            </div> -->
-          </div>
         </div>
         <div class="form-row">
           <div class="form-group full-width">

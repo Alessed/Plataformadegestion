@@ -23,7 +23,10 @@ from django.contrib.staticfiles.storage import staticfiles_storage
 from django.conf.urls.i18n import i18n_patterns
 from django.conf import settings
 from django.conf.urls.static import static
+from uprofile.decorators import group_required
 
+# Esta es la forma de decorar el admin sin que dé el error de la tupla
+admin.site.has_permission = group_required('Panel Administrator')(admin.site.has_permission)
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('django.contrib.auth.urls')),

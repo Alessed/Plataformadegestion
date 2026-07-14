@@ -2,63 +2,70 @@
 {% load static %}
 
 {% block main %}
-<link rel="stylesheet" href="{% static 'css/edit_customer.css' %}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/customers.css' %}">
 
 <section class="customers-section">
     <div class="customers-container">
         
         <div class="header-top">
-            <h2>Edit Customer: {{ customer.name }}</h2>
-            <a href="{% url 'customer_list' %}" class="action-btn btn-edit">
-                <i class="fas fa-arrow-left"></i> Back to list
+            <div class="title-group">
+                <h2>Edit Customer</h2>
+                <p class="subtitle">Modifying: <strong>{{ customer.name }}</strong> (Code: {{ customer.get_formatted_code }})</p>
+            </div>
+            <a href="{% url 'customer_list' %}" class="back-btn">
+                <i class="fas fa-arrow-left"></i> Cancel Edit
             </a>
         </div>
 
-        <div class="form-container">
+        <div class="form-card">
             <form id="editCustomerForm" data-url-submit="{% url 'update_customer' customer.id %}" data-url-redirect="{% url 'customer_list' %}">
                 {% csrf_token %}
                 
                 <div class="form-group">
-                    <label for="name">Customer Name *</label>
+                    <label for="name"><i class="fas fa-building"></i> Company Name *</label>
                     <input type="text" id="name" name="name" class="form-control" value="{{ customer.name }}" required>
                 </div>
 
-                <div class="form-group">
-                    <label for="customer_type">Customer Type *</label>
-                    <select id="customer_type" name="customer_type" class="form-control" required>
-                        <option value="MAIN" {% if customer.customer_type == 'MAIN' %}selected{% endif %}>Main Customer (Principal)</option>
-                        <option value="SUB" {% if customer.customer_type == 'SUB' %}selected{% endif %}>Sub-customer</option>
-                    </select>
-                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="customer_type">Customer Type *</label>
+                        <select id="customer_type" name="customer_type" class="form-control" required>
+                            <option value="MAIN" {% if customer.customer_type == 'MAIN' %}selected{% endif %}>Main Customer</option>
+                            <option value="SUB" {% if customer.customer_type == 'SUB' %}selected{% endif %}>Sub-customer</option>
+                        </select>
+                    </div>
 
-                <div class="form-group" id="parentGroup" style="display: {% if customer.customer_type == 'SUB' %}block{% else %}none{% endif %};">
-                    <label for="parent">Select Main Customer *</label>
-                    <select id="parent" name="parent" class="form-control" {% if customer.customer_type == 'SUB' %}required{% endif %}>
-                        <option value="">-- Choose a Main Customer --</option>
-                        {% for main in main_customers %}
-                            <option value="{{ main.id }}" {% if customer.parent and customer.parent.id == main.id %}selected{% endif %}>
-                                {{ main.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
+                    <div class="form-group" id="parentGroup" style="display: {% if customer.customer_type == 'SUB' %}block{% else %}none{% endif %};">
+                        <label for="parent">Assign to Parent *</label>
+                        <select id="parent" name="parent" class="form-control">
+                            <option value="">-- Choose a Main Customer --</option>
+                            {% for main in main_customers %}
+                                <option value="{{ main.id }}" {% if customer.parent.id == main.id %}selected{% endif %}>
+                                    {{ main.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
 
                 <div class="form-group" id="subCustomersGroup" style="display: {% if customer.customer_type == 'MAIN' %}block{% else %}none{% endif %};">
-                    <label for="sub_customers">Assign Existing Sub-customers (Optional)</label>
-                    <select id="sub_customers" name="sub_customers" class="form-control" multiple style="height: 120px;">
+                    <label for="sub_customers">Linked Sub-entities</label>
+                    <select id="sub_customers" name="sub_customers" class="form-control select-multiple" multiple>
                         {% for sub in sub_customers %}
-                            <option value="{{ sub.id }}" {% if sub.parent and sub.parent.id == customer.id %}selected{% endif %}>
+                            <option value="{{ sub.id }}" {% if sub.parent.id == customer.id %}selected{% endif %}>
                                 {{ sub.name }}
                             </option>
                         {% endfor %}
                     </select>
-                    <small class="form-text text-muted" style="color: #666; display: block; margin-top: 5px;">
-                        <i class="fas fa-info-circle"></i> Hold Ctrl (or Cmd on Mac) to select multiple sub-customers.
-                    </small>
+                    <p class="help-text"><i class="fas fa-info-circle"></i> Use Ctrl/Cmd to change multiple assignments.</p>
                 </div>
 
-                <button type="submit" class="btn-submit">Update Customer</button>
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-sync-alt"></i> Update Registration
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -66,4 +73,20 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="{% static 'js/edit_customer.js' %}"></script>
+<script>
+    // Lógica dinámica para el formulario de edición
+    const typeSelect = document.getElementById('customer_type');
+    const parentGroup = document.getElementById('parentGroup');
+    const subGroup = document.getElementById('subCustomersGroup');
+
+    typeSelect.addEventListener('change', function() {
+        if (this.value === 'SUB') {
+            parentGroup.style.display = 'block';
+            subGroup.style.display = 'none';
+        } else {
+            parentGroup.style.display = 'none';
+            subGroup.style.display = 'block';
+        }
+    });
+</script>
 {% endblock main %}

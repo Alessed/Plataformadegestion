@@ -8,7 +8,7 @@
     <div class="teams-header">
       <div class="header-top">
         <h2>My Teams</h2>
-        {% if group_name == 'Panel Administrator'%}
+        {% if group_name == 'Panel Administrator' or group_name == 'Project Manager'%}
         <button class="add-teams-btn" onclick="window.location.href='{% url 'add_team' %}'"><i class='bx bx-plus'></i> New Team</button>
         {% endif %}
       </div>
@@ -61,7 +61,7 @@
             {% endfor %}
           </div>
         </div>
-        {% if group_name == 'Panel Administrator'%}
+        {% if group_name == 'Panel Administrator' or group_name == 'Project Manager'%}
           <a href="{% url 'edit_team' team.id %}" class="animated-btn">
             <span>Edit</span>
             <i class='bx bx-right-arrow-alt'></i>

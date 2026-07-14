@@ -45,7 +45,6 @@ class Task(models.Model):
     base_hours = models.DurationField(_('Base Duration'),default=timedelta(0),help_text=_('Initial manually entered duration'))
     real_hours = models.DurationField(_('Real Duration'),null=True,blank=True,help_text=_('Real task duration'))
     task_number = models.PositiveBigIntegerField(_('Task Number'), editable=False, null=True)
-
     doc_link = models.URLField(
         _('Documentation'),
         blank=True,
@@ -53,6 +52,14 @@ class Task(models.Model):
         help_text=_('Google Drive link for Document')
     )
 
+    created_by = models.ForeignKey(
+        User, 
+        verbose_name=_('Created By'), 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True,
+        related_name='created_tasks'
+    )
     class Meta:
         unique_together = ['project', 'task_number']
         verbose_name = 'Task'
@@ -71,8 +78,43 @@ class Task(models.Model):
                     self.task_number = 1
         super().save(*args, **kwargs)
 
+    @property
+    def identifier(self):
+        """Devuelve el formato OT.MM.task_number.Cliente"""
+        try:
+            # 1. Obtener el mes (MM)
+            # Usamos self.start_date. Si por alguna razón es nulo, usamos created_at
+            fecha = self.start_date if self.start_date else self.created_at
+            
+            if fecha:
+                # Si Django aún tiene el string del POST, intentamos convertirlo o manejarlo
+                if isinstance(fecha, str):
+                    # Caso raro: si llega como string 'YYYY-MM-DD...'
+                    month_str = fecha.split('-')[1]
+                else:
+                    month_str = fecha.strftime('%m')
+            else:
+                month_str = "00"
+
+            # 2. Obtener el nombre del cliente con seguridad
+            if self.customer:
+                name = self.customer.name
+            elif self.project and self.project.customer:
+                name = self.project.customer.name
+            else:
+                name = "Unknown"
+            
+            name = name.replace(" ", "")
+
+            # 3. Número de tarea
+            num = f"{self.task_number:02d}" if self.task_number else "00"
+
+            return f"OT_{month_str}_{num}_{name}"
+        except Exception:
+            return f"OT_XX_{self.task_number}_Task"
+
     def __str__(self):
-        return f'{self.title}'
+        return f'{self.identifier} - {self.title}'
     
     def clean(self):
         # Validating if start_date is before estimated_end_date
