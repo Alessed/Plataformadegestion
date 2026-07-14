@@ -7,19 +7,21 @@
 
 <section class="customers-section">
     <div class="header-top">
-        <div>
+
+        <div class="header-title">
             <h2>Customers</h2>
-
-            {% if user.groups.all.0.name == 'Panel Administrator' %}
-            <a href="{% url 'add_customer' %}" class="add-btn">
-                <i class="fas fa-plus"></i> New Customer
-            </a>
-            {% endif %}
-
-            <p style="color: #888; margin-top: 5px;">
+            <p style="color:#888;margin-top:5px;">
                 Manage your primary entities and their sub-clients
             </p>
         </div>
+
+        {% if user.groups.all.0.name == 'Panel Administrator' %}
+        <a href="{% url 'add_customer' %}" class="add-btn">
+            <i class="fas fa-plus"></i>
+            New Customer
+        </a>
+        {% endif %}
+
     </div>
 
     <!-- Summary Dashboard -->
