@@ -36,10 +36,10 @@
                         <span class="text nav-text">Home</span>
                     </a>
                 </li>
-                {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+                {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' or user.groups.all.0.name == 'Project Manager' %}
                 <li class="nav-link {% if request.resolver_match.url_name == 'tasks_home' %}active{% endif %}">
                     <a href="{% url 'tasks_home' %}">
-                        <i class='bx bx-task icon'></i>
+                        <i class='bx bx-check-square icon'></i>
                         <span class="text nav-text">Tasks</span>
                     </a>
                 </li>
@@ -56,12 +56,14 @@
                         <span class="text nav-text">Tickets</span>
                     </a>
                 </li>
+                {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Project Manager' %}
                 <li class="nav-link {% if request.resolver_match.url_name == 'customer_list' %}active{% endif %}">
                     <a href="{% url 'customer_list' %}">
-                        <i class='bx bx-user-circle icon'></i>
+                        <i class='bx bx-buildings icon'></i>
                         <span class="text nav-text">Customers</span>
                     </a>
                 </li>
+                {% endif %}
                 
                 
                 <!-- <li class="nav-link {% if request.resolver_match.url_name == 'notifications_home' %}active{% endif %}">
@@ -100,13 +102,18 @@
             </li>
             <li class="nav-link user-dropdown">
                 <a href="#" class="nav-link-a">
-                    <i class='bx bx-user-circle icon'></i>
-                    <span class="text nav-text">{{user.username}}</span>
+                     <i class='bx bx-user icon'></i>
+                    <span class="text nav-text">{{user.first_name}} {{user.last_name}} </span>
                 </a>
-                {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' %}
+                {% if user.groups.all.0.name == 'Panel Administrator' or user.groups.all.0.name == 'Aggregatum Internal' or user.groups.all.0.name == 'Project Manager'%}
                 <ul class="sublista">
                     <li class="profile"><a href={% url 'profile_home' %}><i class="bx bxs-face"></i> Profile</a></li>
                     <li class="teams"><a href= {% url 'teams_home' %}><i class="bx bx-group"></i>Teams</a></li>
+                </ul>
+                {% endif %}
+                {% if user.groups.all.0.name == 'Other Companies'%}
+                <ul class="sublista">
+                    <li class="profile"><a href={% url 'profile_home' %}><i class="bx bxs-face"></i> Profile</a></li>
                 </ul>
                 {% endif %}
             </li>

@@ -47,34 +47,33 @@
 
                 <!-- Customers ya seleccionados -->
                 <div class="selected-customers" id="selectedCustomers">
-                  {% for customer in sub_customers %}
-                    <div class="user-chip" data-customer-id="{{ customer.id }}">
-                      {{ customer.name }}
+                  {% for sub in sub_customers %}
+                    <div class="user-chip" data-customer-id="{{ sub.id }}">
+                      {{ sub.name }}
                       <span class="remove-chip">&times;</span>
-                      <input type="hidden" name="sub_customers" value="{{ customer.id }}">
+                      <!-- Input oculto para que el POST reciba estos IDs -->
+                      <input type="hidden" name="sub_customers" value="{{ sub.id }}">
                     </div>
-                  {% empty %}
-                    <span class="empty-text">No sub-customers selected</span>
                   {% endfor %}
+                  {% if not sub_customers %}
+                    <span class="empty-text">No sub-customers currently linked</span>
+                  {% endif %}
                 </div>
 
                 <!-- Buscador -->
-                <input type="text" id="customer-search" placeholder="Search customer...">
+                <input type="text" id="customer-search" placeholder="Search other sub-customers of this client..." class="search-input mb-2">
 
                 <!-- Lista seleccionable -->
-                <div class="user-list" id="customerList">
-                  {% for customer in available_customers %}
-                    <label class="customer-item" data-name="{{ customer.name|lower }}">
-                      <input type="checkbox"
-                            value="{{ customer.id }}"
-                            {% if customer in sub_customers %}checked{% endif %}>
-                      <span>{{ customer.name }}</span>
+                <div class="user-list" id="customerList" style="max-height: 150px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 8px;">
+                  {% for avail in available_customers %}
+                    <label class="customer-item" data-name="{{ avail.name|lower }}">
+                      <input type="checkbox" value="{{ avail.id }}">
+                      <span>{{ avail.name }}</span>
                     </label>
                   {% empty %}
-                    <span class="empty-text">No customers available</span>
+                    <p class="empty-text" style="font-size: 0.8rem; color: #888;">No additional sub-customers available for this client.</p>
                   {% endfor %}
                 </div>
-
 
           </div>
         </div>

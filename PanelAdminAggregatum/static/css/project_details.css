@@ -583,7 +583,21 @@
     /* Un toque de naranja/oro para el candado */
 }
 
+/* Ajuste para que los subclientes muestren nombre y código uno sobre otro */
+.sub-customer-item {
+    align-items: flex-start; /* Alinea al inicio si el texto es largo */
+}
 
+.sub-info {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Opcional: Un color sutilmente distinto para el icono de subcliente */
+.sub-customer-item .user-avatar i {
+    font-size: 1.1rem;
+    color: white;
+}
 
 /* Responsive */
 @media (max-width: 1024px) {

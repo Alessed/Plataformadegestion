@@ -11,7 +11,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.db.models.signals import post_save, post_delete
 from .signals import update_parent_task_hours
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render,redirect
 from django.utils import timezone
 from django.contrib.auth.models import Group
 from django.template.loader import render_to_string
@@ -22,6 +22,16 @@ from collections import defaultdict
 import json
 
 
+def get_user_roles(user):
+    groups = set(user.groups.values_list('name', flat=True))
+
+    return {
+        'is_admin': 'Panel Administrator' in groups,
+        'is_pm': 'Project Manager' in groups,
+        'is_internal': 'Aggregatum Internal' in groups,
+        'is_external': 'Other Companies' in groups,
+        'groups': groups,
+    }
 
 def get_task_data(tasks, include_members_assigned=False, group_name=None):
         members_assigned = []
@@ -53,6 +63,7 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
             task_info = {
                 'id': t.id,
                 'task_number': t.task_number,
+                'identifier': t.identifier,
                 'title': t.title,
                 'description': t.description,
                 'status': t.status,
@@ -64,6 +75,7 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
                 'last_updated': t.last_updated,
                 'project': t.project,
                 'customer_name': t.project.customer.name if t.project.customer else "No Client",
+                'display_customer': t.customer.name if t.customer else t.project.customer.name,
                 'assigned_to': members_assigned,
             }
             if group_name:
@@ -74,7 +86,7 @@ def get_task_data(tasks, include_members_assigned=False, group_name=None):
  
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal')
+@group_required('Panel Administrator', 'Aggregatum Internal','Project Manager')
 def home(request):
     try:
         user = request.user
@@ -87,13 +99,14 @@ def home(request):
         # Evaluar grupo del usuario
         is_admin = user.groups.filter(name='Panel Administrator').exists()
         is_internal = user.groups.filter(name='Aggregatum Internal').exists()
-        group_name = 'Panel Administrator' if is_admin else ('Aggregatum Internal' if is_internal else 'Unknown')
+        is_pm = user.groups.filter(name='Project Manager').exists()
+        group_name = 'Panel Administrator' if is_admin else ('Aggregatum Internal' if is_internal else 'Project Manager' if is_pm else 'Unknown')
 
         # ==========================================
         # PASO 1: SELECCIONAR CLIENTE PRINCIPAL
         # ==========================================
         if not cp_id:
-            if is_admin:
+            if is_admin or is_pm:
                 main_customers = Customer.objects.filter(customer_type='MAIN').order_by('name')
             elif is_internal:
                 # Solo ve CPs de los que tiene proyectos asignados
@@ -112,11 +125,21 @@ def home(request):
         # PASO 2: SELECCIONAR SUBCLIENTE
         # ==========================================
         selected_cp = get_object_or_404(Customer, id=cp_id, customer_type='MAIN')
-        
+
         if not sub_id:
-            # Buscar subclientes que pertenezcan a este Cliente Principal
             sub_customers = Customer.objects.filter(customer_type='SUB', parent=selected_cp).order_by('name')
-            
+            print(sub_customers, "SUB CUSTOMERS")
+            # --- NUEVA LÓGICA DE SALTO ---
+            count = sub_customers.count()
+            if count == 0:
+                # Si no hay subclientes, ver todo el Cliente Principal
+                return redirect(f"{request.path}?cp_id={cp_id}&sub_id=all")
+            elif count == 1:
+                # Si solo hay uno, ir directo a las tareas de ese subcliente
+                only_sub = sub_customers.first()
+                return redirect(f"{request.path}?cp_id={cp_id}&sub_id={only_sub.id}")
+            # -----------------------------
+
             context = {
                 'selection_step': 2,
                 'selected_cp': selected_cp,
@@ -124,6 +147,18 @@ def home(request):
                 'group_name': group_name
             }
             return render(request, 'tasks.html', context)
+        
+        # if not sub_id:
+        #     # Buscar subclientes que pertenezcan a este Cliente Principal
+        #     sub_customers = Customer.objects.filter(customer_type='SUB', parent=selected_cp).order_by('name')
+            
+        #     context = {
+        #         'selection_step': 2,
+        #         'selected_cp': selected_cp,
+        #         'sub_customers': sub_customers,
+        #         'group_name': group_name
+        #     }
+        #     return render(request, 'tasks.html', context)
 
         # ==========================================
         # PASO 3: VER TAREAS FILTRADAS
@@ -133,7 +168,7 @@ def home(request):
             selected_sub = get_object_or_404(Customer, id=sub_id, customer_type='SUB')
 
         # Construir la query base según los permisos (tu código original)
-        if is_admin:
+        if is_admin or is_pm:
             tasks_query = Task.objects.select_related('status', 'priority', 'project__customer')\
                                       .prefetch_related('assigned_to')
         elif is_internal:
@@ -178,10 +213,12 @@ def home(request):
             project_key = task['project'] 
             grouped_tasks[project_key].append(task)
 
+        sub_count = Customer.objects.filter(customer_type='SUB', parent=selected_cp).count()
         context = {
             'selection_step': 3,
             'selected_cp': selected_cp,
             'selected_sub': selected_sub,
+            'has_multiple_subs': sub_count > 1,
             'grouped_tasks': dict(grouped_tasks), 
             'tasks_count': tasks_count,
             'show_history': show_history, 
@@ -196,7 +233,7 @@ def home(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def get_users_by_team(request):
     project_id = request.GET.get('project_id')
     users = []
@@ -235,37 +272,40 @@ def get_users_by_team(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager' )
 def add_task(request):
     try:
         # Variables para obtener los datos desde la base
         actual_user = request.user
+        cp_id = request.GET.get('cp_id')
+        sub_id = request.GET.get('sub_id')
         projects_list = []
         status_list = []
         priority_list = []
         teams_list = []
         members_list = []
+            
+        # Filtrado de proyectos por permisos
+        if actual_user.groups.filter(name__in=['Panel Administrator', 'Project Manager']).exists():
+            projects_qs = Project.objects.filter(active=True)
+        else:
+            projects_qs = Project.objects.filter(team__members=actual_user, active=True)
         
-        # Obtener los estatus relacionados con las tareas
-        status_list = list(
-            Status.objects.filter(category='task')
-            .exclude(status__iexact='Completed')  # Excluye "Completed", "completed", etc.
-            .values('id', 'status')
-        )            
-        # Obtener las prioridades
+        if cp_id:
+            projects_qs = projects_qs.filter(customer_id=cp_id)
+
+        projects_list = list(projects_qs.values('id', 'name'))
+        
+        status_list = list(Status.objects.filter(category='task').exclude(status__iexact='Completed').values('id', 'status'))
         priority_list = list(Priority.objects.all().values('id','priority'))
             
-        if actual_user.groups.filter(name='Aggregatum Internal').exists():
-            # Obtener los proyectos asignados al usuario
-            teams_list = Team.objects.filter(members=actual_user).values('name')
-            projects_list = list(Project.objects.filter(team__name__in=teams_list, active=True).values('id','name'))
+        context = {
+            'projects': projects_list, 
+            'statuses': status_list, 
+            'priorities': priority_list,
+            'preselected_sub': sub_id  # Enviamos el ID del subcliente para el JS
+        }
         
-        elif actual_user.groups.filter(name='Panel Administrator').exists():
-            # Obtener los proyectos activos
-            projects_list = list(Project.objects.filter(active=True).values('id','name'))
-
-            
-        context = {'projects': projects_list, 'statuses': status_list, 'priorities': priority_list}
         return render(request, 'add_task.html', context)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
@@ -273,7 +313,7 @@ def add_task(request):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def create_task(request):
     # Obtener los datos del formulario
     title = request.POST.get('title')
@@ -285,6 +325,19 @@ def create_task(request):
     estimated_hours = request.POST.get('estimated_hours') 
     estimated_hours_obj = None
     
+    start_date_str = request.POST.get('start_date')
+    estimated_end_date_str = request.POST.get('estimated_end_date')
+
+    try:
+        # El formato de datetime-local es 'YYYY-MM-DDTHH:MM'
+        start_date = datetime.strptime(start_date_str, '%Y-%m-%dT%H:%M') if start_date_str else None
+        estimated_end_date = datetime.strptime(estimated_end_date_str, '%Y-%m-%dT%H:%M') if estimated_end_date_str else None
+    except ValueError:
+        return JsonResponse({'status': 'error', 'message': 'Invalid date format'}, status=400)
+    
+    estimated_hours = request.POST.get('estimated_hours') 
+    estimated_hours_obj = None
+
     if estimated_hours and ':' in estimated_hours:
         try:
             h, m, s = map(int, estimated_hours.split(':'))
@@ -309,6 +362,7 @@ def create_task(request):
             estimated_hours=estimated_hours_obj, # Pasamos el objeto, no el string
             status_id=status_id,
             priority_id=priority_id,
+            created_by=request.user
         )
         
         # Validar que se creó correctamente
@@ -316,12 +370,13 @@ def create_task(request):
             # Asignar usuarios si los hay
             if assigned_to:
                 task.assigned_to.set(assigned_to)
-                
+            try:
                 assigned_users = task.assigned_to.all()
                 assigned_emails = [u.email for u in assigned_users if u.email]
 
                 # Agregar correos a la lista de notificaciones
                 notification_users.extend(assigned_emails)
+                notification_users.append('recepcion@aggregatum.com')
 
                 
                 # Determinar color según prioridad
@@ -353,11 +408,11 @@ def create_task(request):
                         'priority_color': priority_color,
                         'id': task.id,
                     }
-                customer_label = task.customer.label if task.customer else task.project.customer.label
+                
                 # notification_users.append('dsalazar@aggregatum.com')
                 # notification_users.append('agarcia@aggregatum.com')
                 # Renderizar la plantilla con el contexto (sustituyendo las variables en el HTML)
-                subject = f"TAREA 0{task.task_number}_{customer_label} {task.title}"
+                subject = f"TAREA {task.identifier} - {task.title}"
                 message = render_to_string('email_task.html', data)  # Carga la plantilla y la personaliza
                     # Crear el mensaje de correo electrónico
                 email = EmailMessage(
@@ -370,7 +425,8 @@ def create_task(request):
                     # Enviar el correo
                 email.content_subtype = "html"  # Esto le indica a Django que el contenido es HTML
                 email.send(fail_silently=False)  # Envía el correo
-
+            except Exception as e:
+                print(f"Error enviando correo: {e}")
             return JsonResponse({   
                 'status': 'success', 
                 'message': f'Task created successfully' #Mensaje personalizado
@@ -390,7 +446,7 @@ def create_task(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def task_details(request, task_id):
     try:
         task = get_object_or_404(
@@ -446,6 +502,8 @@ def task_details(request, task_id):
             'estimated_hours': formatted_duration, 
             'real_hours': formatted_real,
             'base_seconds': base_seconds,
+            'display_customer': task.customer.name if task.customer else task.project.customer.name,
+            'identifier': task.identifier,
         }    
         return render(request, 'task_details.html', context)
     except Exception as e:
@@ -454,7 +512,7 @@ def task_details(request, task_id):
 
 @require_http_methods(["PUT"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def task_completed(request, task_id):
     try:
         task = get_object_or_404(Task, id=task_id)
@@ -513,7 +571,7 @@ def task_completed(request, task_id):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager' )
 def edit_task(request, task_id):
     try:
         # Obtener valores de la tarea a editar
@@ -582,7 +640,7 @@ def edit_task(request, task_id):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def update_task(request, task_id):
     try: 
         if not task_id:
@@ -649,7 +707,7 @@ def update_task(request, task_id):
     
 @require_http_methods(["DELETE"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', )
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
 def delete_task(request, task_id):
     try:
         task = get_object_or_404(Task, id=task_id)

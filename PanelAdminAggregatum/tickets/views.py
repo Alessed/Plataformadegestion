@@ -75,7 +75,7 @@ def home(request):
 
     # --- 1. DEFINICIÓN DE CONSULTAS POR GRUPO ---
     # Ordenamos por nombre de proyecto y número de ticket para el agrupamiento
-    if user.groups.filter(name='Panel Administrator').exists():
+    if user.groups.filter(name='Panel Administrator').exists() or user.groups.filter(name='Project Manager').exists() :
         tickets_query = Ticket.objects.select_related('priority', 'status', 'project', 'created_by')\
                                      .prefetch_related('assigned_to')\
                                      .order_by('project__name', 'ticket_number')
@@ -130,7 +130,7 @@ def home(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies', 'Project Manager')
 def get_ticket_details(request, ticket_id):
     user = request.user
     
@@ -195,7 +195,7 @@ def get_ticket_details(request, ticket_id):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies', 'Project Manager')
 def get_users_by_team(request):
     project_id = request.GET.get('project_id')
     users = []
@@ -215,7 +215,7 @@ def get_users_by_team(request):
 
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies', 'Project Manager')
 def add_ticket(request):
     try:
         actual_user = request.user
@@ -234,7 +234,7 @@ def add_ticket(request):
                 'group_name': 'Panel Administrator'
             }
             
-        elif actual_user.groups.filter(name='Aggregatum Internal').exists():
+        elif actual_user.groups.filter(name='Aggregatum Internal').exists() or actual_user.groups.filter(name='Project Manager').exists() :
             # Obtener equipos del usuario
             teams = actual_user.teams.all()
             # Obtener proyectos de acuerdo a sus equipos
@@ -269,7 +269,7 @@ def add_ticket(request):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies')
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Other Companies', 'Project Manager')
 def create_ticket(request):
     try:
         actual_user = request.user
@@ -399,7 +399,7 @@ def delete_ticket(request, ticket_id):
     
 @require_http_methods(["GET"])
 @login_required
-@group_required('Panel Administrator','Aggregatum Internal')
+@group_required('Panel Administrator','Aggregatum Internal', 'Project Manager')
 def edit_ticket(request, ticket_id):
     try:
         context = {}
@@ -420,7 +420,7 @@ def edit_ticket(request, ticket_id):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator','Aggregatum Internal')
+@group_required('Panel Administrator','Aggregatum Internal', 'Project Manager')
 def update_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id)
     try:
@@ -468,7 +468,7 @@ def update_ticket(request, ticket_id):
 
 @require_http_methods(["POST"])
 @login_required
-@group_required('Panel Administrator','Aggregatum Internal')
+@group_required('Panel Administrator','Aggregatum Internal', 'Project Manager')
 def close_ticket(request, ticket_id):
     try:
         # Obtener el proyecto por ID
