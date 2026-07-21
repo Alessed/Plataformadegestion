@@ -31,6 +31,7 @@ class Priority(models.Model):
 class Task(models.Model):
     title = models.CharField(_('Title'), max_length=64)
     description = models.TextField(_('Description'), blank=True, null=True)
+    adjustment_comments = models.TextField(_('Adjustment Comments'), blank=True, null=True)
     created_at = models.DateTimeField(_('Created At'), auto_now_add=True)
     start_date = models.DateTimeField(_('Start Date'), null=False)
     estimated_end_date = models.DateTimeField(_('Estimated End Date'), null=False)

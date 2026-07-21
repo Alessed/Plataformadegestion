@@ -11,6 +11,8 @@ urlpatterns = [
     path('edit/<int:task_id>/', views.edit_task, name='edit_task'),
     path('update_task/<int:task_id>/', views.update_task, name='update_task'),
     path('delete_task/<int:task_id>/', views.delete_task, name='delete_task'),
+    path('update-comments/<int:task_id>/', views.update_task_comments, name='update_task_comments'),
+    #SUBTASKS
     path('subtask/create/', views.create_subtask, name='create_subtask'),
     path('subtask/completed/<int:subtask_id>/', views.subtask_completed, name='subtask_completed'),
     path('subtask/update/<int:subtask_id>/', views.update_subtask, name='update_subtask'),

@@ -134,6 +134,10 @@
 
                 <div class="task-actions">
                     {% csrf_token %}
+                    <button type="button" class="action-btn comments-btn" onclick="openCommentsModal()">
+                        <i class='bx bx-message-rounded-dots'></i> 
+                    </button>
+
                     <a href="{% url 'project_details' project_id %}" class="action-btn view-project-btn" style="text-decoration: none;">
                         <i class='bx bx-folder-open'></i> <span>View Project</span>
                     </a>
@@ -141,11 +145,13 @@
                     <button class="action-btn edit-btn" onclick="window.location.href='{% url 'edit_task' id %}'">
                         <i class='bx bx-edit'></i> <span>Edit Task</span>
                     </button>
+
                     <button 
                             class="action-btn add-sub-btn"
                             data-base-seconds="{{ base_seconds }}">
                         <i class='bx bx-list-plus'></i> <span>Add Subtask</span>
                     </button>
+
                     <button 
                             class="action-btn complete-btn {% if status.id == 9 %}disabled{% endif %}" 
                             data-task-id="{{ id }}"
@@ -209,6 +215,32 @@
 </section>
 
 
+<!-- Modal de Comentarios -->
+<div id="commentsModal" class="custom-modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header-custom">
+            <h3>Edit Adjustments</h3>
+        </div>
+        <form id="commentsForm" data-url="{% url 'update_task_comments' id %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label-custom">Comments</label>
+                <!-- Ajustado al contexto de la imprenta como placeholder de ejemplo -->
+                <textarea id="commentsInput" class="form-input-custom" rows="5" placeholder="Ex: Se realizó ajuste en...">{{ adjustment_comments|default_if_none:"" }}</textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="cancel-btn" onclick="closeCommentsModal()">Cancel</button>
+                <button type="submit" class="save-btn" id="saveCommentsBtn">Save Comments</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+
+<!--MODAL DE SUBTASK-->
 <div id="subtaskModal" class="custom-modal">
     <div class="modal-content">
         <div class="modal-header-custom">

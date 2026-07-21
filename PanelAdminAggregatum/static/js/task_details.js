@@ -120,3 +120,122 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+// --- MANEJO DE COMENTARIOS DE AJUSTE ---
+
+// Exponemos las funciones a 'window' para que el HTML (onclick) las detecte
+window.openCommentsModal = function () {
+  const commentsModal = document.getElementById("commentsModal");
+  const commentsInput = document.getElementById("commentsInput");
+  const commentsDisplayBox = document.getElementById("comments-display-box");
+
+  if (commentsModal) {
+    let currentText = commentsDisplayBox.innerText.trim();
+
+    // Si no hay comentarios previos, empezamos con un guion
+    if (
+      currentText.includes("No adjustments registered yet.") ||
+      currentText === ""
+    ) {
+      commentsInput.value = "- ";
+    } else {
+      // Si ya hay texto ("Hola"), le agregamos un Enter (\n) y un nuevo guion para el siguiente ("Hola \n - Heyyyy")
+      commentsInput.value = currentText + "\n- ";
+    }
+
+    commentsModal.style.display = "block";
+
+    // Opcional: Ponemos el cursor automáticamente al final del texto
+    setTimeout(() => {
+      commentsInput.focus();
+      commentsInput.setSelectionRange(
+        commentsInput.value.length,
+        commentsInput.value.length,
+      );
+    }, 50);
+  }
+};
+
+window.closeCommentsModal = function () {
+  const commentsModal = document.getElementById("commentsModal");
+  if (commentsModal) {
+    commentsModal.style.display = "none";
+  }
+};
+
+// Guardar comentarios (Asegúrate de que el DOM esté cargado para el listener del form)
+document.addEventListener("DOMContentLoaded", function () {
+  const commentsForm = document.getElementById("commentsForm");
+  const commentsInput = document.getElementById("commentsInput");
+  const commentsModal = document.getElementById("commentsModal");
+
+  if (commentsForm) {
+    commentsForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      // En lugar de construir la URL manualmente con el ID, la leemos directamente del atributo 'data-url' de la etiqueta <form>
+      const submitUrl = commentsForm.getAttribute("data-url");
+
+      if (!submitUrl) {
+        Swal.fire("Error", "Submit URL not found on form.", "error");
+        return;
+      }
+
+      const newComments = commentsInput.value;
+      const submitBtn = document.getElementById("saveCommentsBtn");
+
+      try {
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Saving...";
+
+        const response = await fetch(submitUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]")
+              .value,
+          },
+          body: JSON.stringify({ adjustment_comments: newComments }),
+        });
+
+        // Verificamos si la respuesta falló a nivel HTTP antes de parsearla a JSON (Esto previene el error "Unexpected token '<'")
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Si la vista regresa una respuesta 200, cerramos y mandamos éxito
+        if (response.ok) {
+          window.closeCommentsModal();
+
+          Swal.fire({
+            toast: true,
+            position: "top-end",
+            icon: "success",
+            title: "Adjustments saved",
+            showConfirmButton: false,
+            timer: 1500,
+          });
+        }
+      } catch (error) {
+        console.error("Error saving comments:", error);
+        Swal.fire(
+          "Error",
+          "Could not save comments: " + error.message,
+          "error",
+        );
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Save Comments";
+      }
+    });
+  }
+
+  // Cerrar al dar clic fuera del modal
+  window.addEventListener("click", function (event) {
+    if (event.target === commentsModal) {
+      window.closeCommentsModal();
+    }
+  });
+});

@@ -17,6 +17,7 @@
         <!-- Project Banner Section -->
         <div class="project-banner">
           <div class="project-banner-content">
+
             <h3 class="project-title">{{ name }}</h3>
             <div class="project-meta">
               <div class="customer-badge">
@@ -32,6 +33,13 @@
             </div>
           </div>
         </div>
+
+        <div>
+              <a href="{% url 'export_project_tasks' id %}" class="action-btn" style="background-color: #217346; color: white; border: none; padding: 8px 15px; border-radius: 5px; text-decoration: none; display: flex; align-items: center; gap: 5px; font-weight: 500; font-size: 0.9rem;">
+                    <i class='bx bxs-file-export' style="font-size: 1.2rem;"></i>
+                    <span>Export Tasks</span>
+              </a>
+            </div>
         
         <div class="task-details-card">
           <div class="task-info-grid">

@@ -12,6 +12,10 @@ urlpatterns = [
     path('update/<int:project_id>/', views.update_project, name='update_project'),
     path('complete/<int:project_id>/', views.complete_project, name='complete_project'),
 
+    #excel
+    # urls.py
+    path('export/<int:project_id>/', views.export_project_tasks, name='export_project_tasks'),
+
     # Nuevas Rutas del Módulo de Clientes
 
     path('customers/', views.customer_list, name='customer_list'),

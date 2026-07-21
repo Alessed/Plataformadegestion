@@ -6,7 +6,8 @@ from django.contrib.auth.decorators import login_required
 from uprofile.decorators import group_required
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
+from .excel import export_project_tasks_to_excel
 from django.utils import timezone
 from django.template.loader import render_to_string
 from django.core.mail import send_mail, EmailMessage
@@ -372,6 +373,35 @@ def project_details(request, project_id):
 
     return render(request, 'project_details.html', context)
     
+
+#GENERAR EXCEL
+@require_http_methods(["GET"])
+@login_required
+@group_required('Panel Administrator', 'Aggregatum Internal', 'Project Manager')
+def export_project_tasks(request, project_id):
+    try:
+        project = get_object_or_404(Project, id=project_id)
+        
+        # 1. Llamamos a nuestro servicio para generar el Excel
+        excel_file = export_project_tasks_to_excel(project)
+        
+        # 2. Preparamos el nombre del archivo dinámico
+        # Ej. OTG_07_FULLTIME COPAMEX_Tasks.xlsx
+        filename = f"{project.name}_Tasks.xlsx" 
+        
+        # 3. Configuramos los headers para que el navegador lo descargue
+        response = HttpResponse(
+            excel_file.read(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        
+        return response
+        
+    except Exception as e:
+        messages.error(request, f"Error generating Excel: {str(e)}")
+        return redirect('project_details', project_id=project_id)
+
 @require_http_methods(["DELETE"])
 @login_required
 @group_required('Panel Administrator', 'Project Manager')

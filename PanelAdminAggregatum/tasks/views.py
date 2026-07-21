@@ -490,6 +490,7 @@ def task_details(request, task_id):
             'sub_customer': task.customer.name if task.customer else None, 
             'project_name': task.project.name,
             'description': task.description,
+            'adjustment_comments': task.adjustment_comments,
             'last_updated': task.last_updated,
             'start_date': task.start_date,
             'estimated_end_date': task.estimated_end_date,
@@ -509,6 +510,27 @@ def task_details(request, task_id):
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
     
+
+#FUNCION PARA COMENTARIOS
+@require_http_methods(["POST"])
+@login_required
+def update_task_comments(request, task_id):
+    try:
+        task = get_object_or_404(Task, id=task_id)
+        data = json.loads(request.body)
+        
+        # Obtenemos el comentario, si no viene, asignamos string vacío
+        new_comments = data.get('adjustment_comments', '')
+        
+        task.adjustment_comments = new_comments
+        # Usamos update_fields para optimizar y no re-guardar toda la tarea
+        task.save(update_fields=['adjustment_comments', 'last_updated'])
+        
+        return JsonResponse({'message': 'Comments updated successfully', 'comments': task.adjustment_comments})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
 
 @require_http_methods(["PUT"])
 @login_required
